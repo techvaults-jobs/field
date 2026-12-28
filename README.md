@@ -61,9 +61,7 @@ Open http://localhost:3000/field and http://localhost:3000/monitor. To try the s
 
 ## Deploying on Railway
 
-1. Create a project from this repo and add a **PostgreSQL** database.
-2. Add a **Volume** to the app service mounted at `/data`.
-3. Set these variables on the app service:
+The project `shanana-field` already exists (service `web`, PostgreSQL, and a volume at `/data`). To recreate it elsewhere, create a project from this repo, add PostgreSQL and a volume at `/data`, then set these variables on the app service:
 
    | Variable | Value |
    |---|---|
@@ -74,9 +72,9 @@ Open http://localhost:3000/field and http://localhost:3000/monitor. To try the s
    | `MONITOR_HOST` | `monitoring.honshanana.com` |
    | `UPLOAD_DIR` | `/data/uploads` |
 
-4. Under **Settings → Networking**, add both custom domains, then create the CNAME records Railway shows at the DNS host for honshanana.com.
+Under **Settings → Networking**, add both custom domains, then create the CNAME records Railway shows at the DNS host for honshanana.com.
 
-`railway.toml` runs the build gate (schema validate, typecheck, build). On start it applies the schema (refusing anything that would drop data), seeds, and serves. Health check: `/api/health`.
+Service settings live in `.railway/railway.ts` (Railway infrastructure-as-code; preview with `railway config plan`, apply with `railway config apply`). The build runs a gate (schema validate, typecheck, build). On start it applies the schema (refusing anything that would drop data), seeds, and serves. Health check: `/api/health`. Node 22 is pinned in `.node-version`.
 
 On the Railway URL itself (`*.up.railway.app`), both apps are reachable under `/field` and `/monitor`.
 
