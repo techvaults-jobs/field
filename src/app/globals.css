@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Campaign brand, taken from honshanana.com: deep APC green and gold. */
+@theme {
+  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --color-brand-950: #04190f;
+  --color-brand-900: #06281b;
+  --color-brand-800: #003824;
+  --color-brand-700: #0b4d33;
+  --color-brand-600: #12663f;
+  --color-brand-100: #e3f1e9;
+  --color-brand-50: #f2f8f4;
+  --color-gold-500: #f1c40f;
+  --color-gold-400: #fbbf24;
+  --color-gold-300: #fcd34d;
+  --color-gold-100: #fdf3c4;
+  --color-for: #0f8a4f;
+  --color-against: #d9480f; /* CVD-checked against --color-for */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #f5f6f2;
+  color: #10231a;
+}
+
+/* Inputs agents use outdoors: large, high contrast, no zoom on iOS. */
+@utility field-input {
+  @apply w-full rounded-xl border-2 border-neutral-300 bg-white px-4 py-3 text-lg font-semibold tabular-nums outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-100;
+}
+@utility input {
+  @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-100;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold transition active:scale-[.98] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-800 text-white hover:bg-brand-700;
+}
+@utility btn-gold {
+  @apply btn bg-gold-500 text-brand-950 hover:bg-gold-400;
+}
+@utility btn-ghost {
+  @apply btn border border-neutral-300 bg-white text-brand-900 hover:bg-neutral-50;
+}
+@utility card {
+  @apply rounded-2xl border border-neutral-200 bg-white shadow-sm;
+}
+@utility label {
+  @apply mb-1 block text-sm font-semibold text-neutral-700;
+}

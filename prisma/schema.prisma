@@ -1,0 +1,156 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ward {
+  id           String        @id @default(cuid())
+  code         String        @unique // INEC ward code, e.g. RA01
+  name         String
+  pollingUnits PollingUnit[]
+  recruits     Recruit[]
+}
+
+/// One INEC polling unit. The count columns hold the latest reported value
+/// of each figure so the dashboard reads one row per unit; every submission
+/// that produced them is kept in Report.
+model PollingUnit {
+  id               String    @id @default(cuid())
+  wardId           String
+  ward             Ward      @relation(fields: [wardId], references: [id])
+  code             String // unit number within the ward, e.g. 001
+  name             String
+  registered2023   Int? // from the 2023 result sheets, for reference only
+  registered       Int? // INEC register posted at the unit on election day
+  accredited       Int?
+  votesCast        Int?
+  votesFor         Int?
+  votesAgainst     Int?
+  rejected         Int?
+  isFinal          Boolean   @default(false)
+  lastReportAt     DateTime?
+  agents           Agent[]
+  reports          Report[]
+  photos           Photo[]
+  recruits         Recruit[]
+
+  @@unique([wardId, code])
+  @@index([lastReportAt])
+}
+
+enum AgentStatus {
+  ACTIVE
+  DISABLED
+}
+
+/// A field marshal / polling unit agent. Signs in with phone + PIN.
+model Agent {
+  id             String       @id @default(cuid())
+  name           String
+  phone          String       @unique // normalised: 0803...
+  pinHash        String
+  status         AgentStatus  @default(ACTIVE)
+  pollingUnitId  String?
+  pollingUnit    PollingUnit? @relation(fields: [pollingUnitId], references: [id])
+  failedLogins   Int          @default(0)
+  lockedUntil    DateTime?
+  lastSeenAt     DateTime?
+  createdAt      DateTime     @default(now())
+  reports        Report[]
+  photos         Photo[]
+
+  @@index([pollingUnitId])
+}
+
+/// One timestamped submission. Only the figures the sender filled in are
+/// set; the rest stay null. Admin corrections come in here too.
+model Report {
+  id            String      @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id])
+  adminId       String?
+  admin         AdminUser?  @relation(fields: [adminId], references: [id])
+  registered    Int?
+  accredited    Int?
+  votesCast     Int?
+  votesFor      Int?
+  votesAgainst  Int?
+  rejected      Int?
+  isFinal       Boolean     @default(false)
+  note          String?
+  clientId      String?     @unique // lets an offline phone resend safely
+  capturedAt    DateTime // phone's clock when the agent pressed send
+  createdAt     DateTime    @default(now())
+
+  @@index([pollingUnitId, createdAt])
+  @@index([createdAt])
+}
+
+enum PhotoKind {
+  INCIDENT
+  RESULT_SHEET
+  GENERAL
+}
+
+/// I-Report: a picture from the unit with the agent's comment.
+model Photo {
+  id            String      @id @default(cuid())
+  pollingUnitId String
+  pollingUnit   PollingUnit @relation(fields: [pollingUnitId], references: [id])
+  agentId       String?
+  agent         Agent?      @relation(fields: [agentId], references: [id])
+  kind          PhotoKind   @default(GENERAL)
+  comment       String?
+  fileName      String
+  mime          String
+  size          Int
+  createdAt     DateTime    @default(now())
+
+  @@index([pollingUnitId, createdAt])
+  @@index([createdAt])
+}
+
+enum RecruitStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Someone volunteering to be the agent for a unit that has none.
+model Recruit {
+  id            String        @id @default(cuid())
+  name          String
+  phone         String
+  wardId        String
+  ward          Ward          @relation(fields: [wardId], references: [id])
+  pollingUnitId String?
+  pollingUnit   PollingUnit?  @relation(fields: [pollingUnitId], references: [id])
+  votesHere     Boolean       @default(false) // registered at this unit
+  hasPvc        Boolean       @default(false)
+  note          String?
+  status        RecruitStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+enum AdminRole {
+  ADMIN // manages agents, recruits, corrections
+  VIEWER // read-only monitoring
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole @default(VIEWER)
+  createdAt    DateTime  @default(now())
+  reports      Report[]
+}

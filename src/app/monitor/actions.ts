@@ -1,0 +1,155 @@
+"use server";
+
+import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { FIGURE_KEYS, parseCount, type Figures } from "@/lib/figures";
+import { getBase } from "@/lib/hosts";
+import { normalisePhone } from "@/lib/phone";
+import { generatePin } from "@/lib/pin";
+import { rateLimited } from "@/lib/ratelimit";
+import { recordReport } from "@/lib/reports";
+import { clearSession, createSession } from "@/lib/session";
+import { resolveUnitRef } from "@/lib/unit-ref";
+
+export type ActionState = { error?: string; ok?: string; pin?: string; phone?: string } | undefined;
+
+let dummyHash: string | undefined;
+
+export async function loginAdmin(_: ActionState, form: FormData): Promise<ActionState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const password = String(form.get("password") ?? "");
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  if (rateLimited(`admin-login:${ip}`, 10, 15 * 60_000) || rateLimited(`admin-login:${email}`, 10, 15 * 60_000))
+    return { error: "Too many attempts. Wait 15 minutes." };
+  const user = await prisma.adminUser.findUnique({ where: { email } });
+  // Compare even when the user is missing so timing does not reveal emails.
+  dummyHash ??= await bcrypt.hash("not-a-real-password", 12);
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
+  if (!user || !ok) return { error: "Email or password is not correct." };
+  await createSession("admin", user.id);
+  redirect((await getBase("monitor")) || "/");
+}
+
+export async function logoutAdmin() {
+  await clearSession("admin");
+  redirect(`${await getBase("monitor")}/login`);
+}
+
+async function pinHash() {
+  const pin = generatePin();
+  return { pin, pinHash: await bcrypt.hash(pin, 10) };
+}
+
+function refresh() {
+  revalidatePath("/monitor", "layout");
+}
+
+export async function createAgent(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin({ write: true });
+  const name = String(form.get("name") ?? "").trim();
+  const phone = normalisePhone(String(form.get("phone") ?? ""));
+  const pollingUnitId = await resolveUnitRef(String(form.get("unit") ?? ""));
+  if (name.length < 3) return { error: "Enter the agent's full name." };
+  if (pollingUnitId === "invalid") return { error: "Pick a polling unit from the list (e.g. RA01/011)." };
+  if (!phone) return { error: "Enter a valid Nigerian phone number." };
+  if (await prisma.agent.findUnique({ where: { phone } })) return { error: "An agent with that phone already exists. Reassign or reset their PIN instead." };
+  const { pin, pinHash: hash } = await pinHash();
+  await prisma.agent.create({ data: { name: name.slice(0, 120), phone, pinHash: hash, pollingUnitId } });
+  refresh();
+  return { ok: `${name} added.`, pin, phone };
+}
+
+export async function resetAgentPin(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin({ write: true });
+  const agent = await prisma.agent.findUnique({ where: { id: String(form.get("agentId")) } });
+  if (!agent) return { error: "Agent not found." };
+  const { pin, pinHash: hash } = await pinHash();
+  await prisma.agent.update({ where: { id: agent.id }, data: { pinHash: hash, failedLogins: 0, lockedUntil: null } });
+  return { ok: `New PIN for ${agent.name}.`, pin, phone: agent.phone };
+}
+
+export async function updateAgent(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin({ write: true });
+  const id = String(form.get("agentId"));
+  const pollingUnitId = form.has("unit") ? await resolveUnitRef(String(form.get("unit"))) : undefined;
+  if (pollingUnitId === "invalid") return { error: "Pick a unit from the list." };
+  const status = form.get("status");
+  await prisma.agent.update({
+    where: { id },
+    data: {
+      ...(pollingUnitId !== undefined ? { pollingUnitId } : {}),
+      ...(status === "ACTIVE" || status === "DISABLED" ? { status } : {}),
+    },
+  });
+  refresh();
+  return { ok: "Saved." };
+}
+
+export async function approveRecruit(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin({ write: true });
+  const recruit = await prisma.recruit.findUnique({ where: { id: String(form.get("recruitId")) } });
+  if (!recruit || recruit.status !== "PENDING") return { error: "Already handled." };
+  const picked = await resolveUnitRef(String(form.get("unit") ?? ""));
+  if (picked === "invalid") return { error: "Pick a unit from the list." };
+  const pollingUnitId = picked ?? recruit.pollingUnitId;
+  if (!pollingUnitId) return { error: "Choose a polling unit for this agent." };
+  const { pin, pinHash: hash } = await pinHash();
+  const existing = await prisma.agent.findUnique({ where: { phone: recruit.phone } });
+  await prisma.$transaction([
+    existing
+      ? prisma.agent.update({ where: { id: existing.id }, data: { pollingUnitId, status: "ACTIVE", pinHash: hash, failedLogins: 0, lockedUntil: null } })
+      : prisma.agent.create({ data: { name: recruit.name, phone: recruit.phone, pinHash: hash, pollingUnitId } }),
+    prisma.recruit.update({ where: { id: recruit.id }, data: { status: "APPROVED", pollingUnitId } }),
+  ]);
+  refresh();
+  return { ok: `${recruit.name} is now an agent.`, pin, phone: recruit.phone };
+}
+
+export async function rejectRecruit(form: FormData) {
+  await requireAdmin({ write: true });
+  await prisma.recruit.updateMany({ where: { id: String(form.get("recruitId")), status: "PENDING" }, data: { status: "REJECTED" } });
+  refresh();
+}
+
+export async function correctUnit(_: ActionState, form: FormData): Promise<ActionState> {
+  const admin = await requireAdmin({ write: true });
+  const pollingUnitId = String(form.get("pollingUnitId"));
+  const figures: Partial<Figures> = {};
+  for (const k of FIGURE_KEYS) {
+    const v = parseCount(form.get(k));
+    if (v === "invalid") return { error: "Numbers must be whole numbers from 0." };
+    if (v != null) figures[k] = v;
+  }
+  const note = String(form.get("note") ?? "").trim();
+  if (!Object.keys(figures).length) return { error: "Enter at least one figure." };
+  if (note.length < 3) return { error: "Say why you are correcting it (e.g. 'agent phoned in')." };
+  await recordReport({ ...figures, pollingUnitId, adminId: admin.id, isFinal: form.get("isFinal") === "on", note });
+  refresh();
+  return { ok: "Saved. It is in the unit's history as a back-office entry." };
+}
+
+export async function createAdminUser(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireAdmin({ write: true });
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const name = String(form.get("name") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  const role = form.get("role") === "ADMIN" ? "ADMIN" : "VIEWER";
+  if (!/^\S+@\S+\.\S+$/.test(email) || name.length < 2) return { error: "Enter a name and a valid email." };
+  if (password.length < 10) return { error: "Password must be at least 10 characters." };
+  if (await prisma.adminUser.findUnique({ where: { email } })) return { error: "That email already has access." };
+  await prisma.adminUser.create({ data: { email, name, role, passwordHash: await bcrypt.hash(password, 12) } });
+  refresh();
+  return { ok: `${name} can now sign in.` };
+}
+
+export async function removeAdminUser(form: FormData) {
+  const me = await requireAdmin({ write: true });
+  const id = String(form.get("userId"));
+  if (id === me.id) return;
+  await prisma.adminUser.delete({ where: { id } }).catch(() => {});
+  refresh();
+}

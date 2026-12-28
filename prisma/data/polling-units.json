@@ -1,0 +1,1837 @@
+[
+ {
+  "code": "RA01",
+  "name": "Oshodi / Bolade",
+  "units": [
+   {
+    "code": "001",
+    "name": "Booth At The Entrance Of Alasia Compound I",
+    "registered2023": 789
+   },
+   {
+    "code": "002",
+    "name": "Booth At The Entrance Of Alasia Compound II",
+    "registered2023": 436
+   },
+   {
+    "code": "003",
+    "name": "Booth At The Junction Of Arowojobe/Olatunji St.",
+    "registered2023": 828
+   },
+   {
+    "code": "004",
+    "name": "Oseni Edun St. No. 24",
+    "registered2023": 541
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Oseni/Edun/Sule Close",
+    "registered2023": 596
+   },
+   {
+    "code": "006",
+    "name": "Junction Of Olorunisola/Alhaja Yemisi St.",
+    "registered2023": 552
+   },
+   {
+    "code": "007",
+    "name": "Junction Of Salawu St./Arowojobe St.",
+    "registered2023": 706
+   },
+   {
+    "code": "008",
+    "name": "House 13 Arojobe St.",
+    "registered2023": 719
+   },
+   {
+    "code": "009",
+    "name": "Owoseni Pry. School",
+    "registered2023": 832
+   },
+   {
+    "code": "010",
+    "name": "Junction Of Adeyemi St./Arowojobe St.",
+    "registered2023": 750
+   },
+   {
+    "code": "011",
+    "name": "Oremeji St. In Front House No. 23",
+    "registered2023": 757
+   },
+   {
+    "code": "012",
+    "name": "15, Salawu Street",
+    "registered2023": 682
+   },
+   {
+    "code": "013",
+    "name": "17, Salawu Street",
+    "registered2023": 255
+   },
+   {
+    "code": "014",
+    "name": "In Front Of House 5, Joseph Oloyede St.",
+    "registered2023": 311
+   },
+   {
+    "code": "015",
+    "name": "Larinde Pry. School",
+    "registered2023": 613
+   },
+   {
+    "code": "016",
+    "name": "25, Raji Abayomi St.",
+    "registered2023": 814
+   },
+   {
+    "code": "017",
+    "name": "Adelani Ajayi/Hassan St. Junction",
+    "registered2023": 418
+   },
+   {
+    "code": "018",
+    "name": "Junction Of Wahab Larinde St./Ayeni Close",
+    "registered2023": 840
+   },
+   {
+    "code": "019",
+    "name": "Oluwasanmi Close By House No. 9",
+    "registered2023": 634
+   },
+   {
+    "code": "020",
+    "name": "House 12 Babaode St.",
+    "registered2023": 716
+   },
+   {
+    "code": "021",
+    "name": "Ewu-Tuntun Community Pry. Sch.",
+    "registered2023": 738
+   },
+   {
+    "code": "022",
+    "name": "5, Eliasau St.",
+    "registered2023": 403
+   },
+   {
+    "code": "023",
+    "name": "Junction Of Eliasu/Rasheed Abayomi St.",
+    "registered2023": 746
+   },
+   {
+    "code": "024",
+    "name": "3, Oluwasegun Close",
+    "registered2023": 497
+   },
+   {
+    "code": "025",
+    "name": "2, Adisatu St.",
+    "registered2023": 614
+   },
+   {
+    "code": "026",
+    "name": "Junction Of Ayoola Awe St./Dolapo St.",
+    "registered2023": 619
+   },
+   {
+    "code": "027",
+    "name": "Junction Of Ayo Olaseinde St./Popoola St.",
+    "registered2023": 874
+   },
+   {
+    "code": "028",
+    "name": "15, Labinjo Kalejaiye St.",
+    "registered2023": 594
+   },
+   {
+    "code": "029",
+    "name": "24, Alh. Azeez St.",
+    "registered2023": 594
+   },
+   {
+    "code": "030",
+    "name": "8, Adijat Lawal St.",
+    "registered2023": 558
+   },
+   {
+    "code": "031",
+    "name": "18, Sunday Solola St.",
+    "registered2023": 751
+   },
+   {
+    "code": "032",
+    "name": "35, Sunday Solola St.",
+    "registered2023": 378
+   },
+   {
+    "code": "033",
+    "name": "8, Abolaji St.",
+    "registered2023": 812
+   },
+   {
+    "code": "034",
+    "name": "16, Abolaji St.",
+    "registered2023": 907
+   },
+   {
+    "code": "035",
+    "name": "3, Osundeyi St.",
+    "registered2023": 672
+   },
+   {
+    "code": "036",
+    "name": "23, Olalubi St.",
+    "registered2023": 376
+   },
+   {
+    "code": "037",
+    "name": "House 3 Olalubi St.",
+    "registered2023": 661
+   },
+   {
+    "code": "038",
+    "name": "10, Oladeinde Abodunrin St.",
+    "registered2023": 447
+   },
+   {
+    "code": "039",
+    "name": "28, Oladeinde Abodunrin St.",
+    "registered2023": 334
+   },
+   {
+    "code": "040",
+    "name": "12, Apostle Ogunwemimo St.",
+    "registered2023": 513
+   },
+   {
+    "code": "041",
+    "name": "29, Oyetola St.",
+    "registered2023": 531
+   },
+   {
+    "code": "042",
+    "name": "30, Majaro St.",
+    "registered2023": 694
+   },
+   {
+    "code": "043",
+    "name": "5, Majaro St.",
+    "registered2023": 451
+   },
+   {
+    "code": "044",
+    "name": "27, Samuel Street",
+    "registered2023": 639
+   },
+   {
+    "code": "045",
+    "name": "House 5, Samuel St.",
+    "registered2023": 504
+   },
+   {
+    "code": "046",
+    "name": "3, Ojelade St.",
+    "registered2023": 568
+   },
+   {
+    "code": "047",
+    "name": "10, Salami St.",
+    "registered2023": 745
+   },
+   {
+    "code": "048",
+    "name": "40, Salami St.",
+    "registered2023": 442
+   },
+   {
+    "code": "049",
+    "name": "25, Ayodele St.",
+    "registered2023": 644
+   },
+   {
+    "code": "050",
+    "name": "10, Ayodele St.",
+    "registered2023": 732
+   },
+   {
+    "code": "051",
+    "name": "Ayodele St. (By House 3)",
+    "registered2023": 465
+   },
+   {
+    "code": "052",
+    "name": "14, Ajibulu St.",
+    "registered2023": 601
+   },
+   {
+    "code": "053",
+    "name": "20, Ajibulu St.",
+    "registered2023": 751
+   },
+   {
+    "code": "054",
+    "name": "Junction Of Salako St./Sunmonu St.",
+    "registered2023": 686
+   },
+   {
+    "code": "055",
+    "name": "14, Salako St.",
+    "registered2023": 487
+   },
+   {
+    "code": "056",
+    "name": "20 Samura St.",
+    "registered2023": 780
+   },
+   {
+    "code": "057",
+    "name": "Junction Of Mukandasi St./Sabauna St.",
+    "registered2023": 622
+   },
+   {
+    "code": "058",
+    "name": "5, Mukandasi St.",
+    "registered2023": 542
+   },
+   {
+    "code": "059",
+    "name": "House 11, Dosunmu St.",
+    "registered2023": 585
+   },
+   {
+    "code": "060",
+    "name": "2, Dosumu St.",
+    "registered2023": 533
+   },
+   {
+    "code": "061",
+    "name": "Junction Of Taiwo/Arewa St.",
+    "registered2023": 686
+   },
+   {
+    "code": "062",
+    "name": "8, Temidire St.",
+    "registered2023": 788
+   },
+   {
+    "code": "063",
+    "name": "6, Ariyo Close",
+    "registered2023": 510
+   },
+   {
+    "code": "064",
+    "name": "Junction Of Olatunbosun/Arewa St.",
+    "registered2023": 640
+   },
+   {
+    "code": "065",
+    "name": "19, Baderin St.",
+    "registered2023": 758
+   },
+   {
+    "code": "066",
+    "name": "Junction Of Makinde/Mukandasi St.",
+    "registered2023": 772
+   },
+   {
+    "code": "067",
+    "name": "House 64, Makinde St.",
+    "registered2023": 881
+   },
+   {
+    "code": "068",
+    "name": "House 20 Ayinde St.",
+    "registered2023": 707
+   },
+   {
+    "code": "069",
+    "name": "Hope Pry. School I",
+    "registered2023": 630
+   },
+   {
+    "code": "070",
+    "name": "Booth At Hope Pry. Sch. II",
+    "registered2023": 479
+   },
+   {
+    "code": "071",
+    "name": "Junction Of Oluyeye St./Abeokuta St.",
+    "registered2023": 943
+   },
+   {
+    "code": "072",
+    "name": "6, Ishola Imam St.",
+    "registered2023": 808
+   },
+   {
+    "code": "073",
+    "name": "Junction Of Mafoluku Road/Old Ewu Road",
+    "registered2023": 591
+   },
+   {
+    "code": "074",
+    "name": "13, Raimi Olowora St.",
+    "registered2023": 410
+   },
+   {
+    "code": "075",
+    "name": "4, Raimi Olowora St.",
+    "registered2023": 628
+   },
+   {
+    "code": "076",
+    "name": "18, Raimi Olowora St.",
+    "registered2023": 411
+   },
+   {
+    "code": "077",
+    "name": "Alh. Eweje St. By House 12",
+    "registered2023": 802
+   },
+   {
+    "code": "078",
+    "name": "Alh. Eweje St. By House 4",
+    "registered2023": 747
+   },
+   {
+    "code": "079",
+    "name": "27, Adeboye Solanke Ave",
+    "registered2023": 15
+   },
+   {
+    "code": "080",
+    "name": "Booth Beside State Pry School",
+    "registered2023": 750
+   },
+   {
+    "code": "081",
+    "name": "3, Adeyemi Street",
+    "registered2023": 130
+   },
+   {
+    "code": "082",
+    "name": "End Of Adeyemi Street By House No. 16",
+    "registered2023": 69
+   },
+   {
+    "code": "083",
+    "name": "6, Raji Abayomi Street",
+    "registered2023": 42
+   },
+   {
+    "code": "084",
+    "name": "25, Larinde Street",
+    "registered2023": 127
+   },
+   {
+    "code": "085",
+    "name": "End Of Rasheed Abayomi Str",
+    "registered2023": 28
+   },
+   {
+    "code": "086",
+    "name": "12, Kola Adeyemo Street",
+    "registered2023": 26
+   },
+   {
+    "code": "087",
+    "name": "Booth Beside 30 Sunday Solola Street",
+    "registered2023": 15
+   },
+   {
+    "code": "088",
+    "name": "36, Abolaji Street",
+    "registered2023": 94
+   },
+   {
+    "code": "089",
+    "name": "14, Osundeyi Street",
+    "registered2023": 121
+   },
+   {
+    "code": "090",
+    "name": "24, Salami Street",
+    "registered2023": 69
+   },
+   {
+    "code": "091",
+    "name": "35, Ayodele Street",
+    "registered2023": 73
+   },
+   {
+    "code": "092",
+    "name": "9, Ajibulu Street",
+    "registered2023": 166
+   },
+   {
+    "code": "093",
+    "name": "6, Samura Street",
+    "registered2023": 40
+   },
+   {
+    "code": "094",
+    "name": "27, Temidire Street",
+    "registered2023": 61
+   },
+   {
+    "code": "095",
+    "name": "21, Ogunlaja Street",
+    "registered2023": 1
+   },
+   {
+    "code": "096",
+    "name": "13, Mukandasi Str",
+    "registered2023": 13
+   },
+   {
+    "code": "097",
+    "name": "80, Makinde Street",
+    "registered2023": 69
+   },
+   {
+    "code": "098",
+    "name": "17, Abeokuta Str",
+    "registered2023": 38
+   },
+   {
+    "code": "099",
+    "name": "14, Ishola Imam",
+    "registered2023": 27
+   },
+   {
+    "code": "100",
+    "name": "30, Eweje Street",
+    "registered2023": 50
+   },
+   {
+    "code": "101",
+    "name": "20, Eweje Street",
+    "registered2023": 44
+   }
+  ]
+ },
+ {
+  "code": "RA02",
+  "name": "Orile Oshodi",
+  "units": [
+   {
+    "code": "001",
+    "name": "St. John Pry School 1",
+    "registered2023": 689
+   },
+   {
+    "code": "002",
+    "name": "St. John Pry School Oo",
+    "registered2023": 750
+   },
+   {
+    "code": "003",
+    "name": "Junc. Of Ariyibi",
+    "registered2023": 750
+   },
+   {
+    "code": "004",
+    "name": "12, Akinpelu Street",
+    "registered2023": 858
+   },
+   {
+    "code": "005",
+    "name": "2, Okunowa Street,",
+    "registered2023": 902
+   },
+   {
+    "code": "006",
+    "name": "22, Balogun Street,",
+    "registered2023": 600
+   },
+   {
+    "code": "007",
+    "name": "4, Balogun Street,",
+    "registered2023": 725
+   },
+   {
+    "code": "008",
+    "name": "9, Adekoya Street,",
+    "registered2023": 191
+   },
+   {
+    "code": "009",
+    "name": "Junc Of Igbehinadun/Olatubosun St.",
+    "registered2023": 775
+   },
+   {
+    "code": "010",
+    "name": "40, Igbehinadun Street",
+    "registered2023": 750
+   },
+   {
+    "code": "011",
+    "name": "Junction Of Igbehinadun",
+    "registered2023": 807
+   },
+   {
+    "code": "012",
+    "name": "5, Brown St",
+    "registered2023": 750
+   },
+   {
+    "code": "013",
+    "name": "Afolabi Pry School",
+    "registered2023": 538
+   },
+   {
+    "code": "014",
+    "name": "Junct Of Balogun",
+    "registered2023": 777
+   },
+   {
+    "code": "015",
+    "name": "Junct Of Banjoko",
+    "registered2023": 750
+   },
+   {
+    "code": "016",
+    "name": "Oshodi/Isolo Health Centre Araromi Street, Oshodi",
+    "registered2023": 485
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Oredein",
+    "registered2023": 877
+   },
+   {
+    "code": "018",
+    "name": "Junction Of Oredein",
+    "registered2023": 655
+   },
+   {
+    "code": "019",
+    "name": "Junction Of Inasa",
+    "registered2023": 880
+   },
+   {
+    "code": "020",
+    "name": "Junction Of Alade/Dipe",
+    "registered2023": 601
+   },
+   {
+    "code": "021",
+    "name": "Junction Of Church St/Brown Str",
+    "registered2023": 828
+   },
+   {
+    "code": "022",
+    "name": "Church /Alade Street",
+    "registered2023": 708
+   },
+   {
+    "code": "023",
+    "name": "15, Church Street",
+    "registered2023": 750
+   },
+   {
+    "code": "024",
+    "name": "22, Alimi Oke Street",
+    "registered2023": 769
+   },
+   {
+    "code": "025",
+    "name": "House 3, Alimi Oke",
+    "registered2023": 853
+   },
+   {
+    "code": "026",
+    "name": "Owoseni Street/Ikate",
+    "registered2023": 994
+   },
+   {
+    "code": "027",
+    "name": "House 25, Mosaku Street,",
+    "registered2023": 750
+   },
+   {
+    "code": "028",
+    "name": "In Front Of 17, Adekunle Street",
+    "registered2023": 781
+   },
+   {
+    "code": "029",
+    "name": "21, Eniyanlonbinu Street",
+    "registered2023": 966
+   },
+   {
+    "code": "030",
+    "name": "Junct Of Ijaiye",
+    "registered2023": 624
+   },
+   {
+    "code": "031",
+    "name": "Junct Of Mabayoje",
+    "registered2023": 830
+   },
+   {
+    "code": "032",
+    "name": "5, Shoneye St.",
+    "registered2023": 195
+   },
+   {
+    "code": "033",
+    "name": "21, Orona Street,",
+    "registered2023": 750
+   },
+   {
+    "code": "034",
+    "name": "39, Adeyemi Str",
+    "registered2023": 618
+   },
+   {
+    "code": "035",
+    "name": "Junct Of Abayomi",
+    "registered2023": 640
+   },
+   {
+    "code": "036",
+    "name": "36, Dawodu Str",
+    "registered2023": 681
+   },
+   {
+    "code": "037",
+    "name": "10, Oyegoke Stre",
+    "registered2023": 675
+   },
+   {
+    "code": "038",
+    "name": "Junct Of Titilayo",
+    "registered2023": 511
+   },
+   {
+    "code": "039",
+    "name": "Welsy Pry School II",
+    "registered2023": 992
+   },
+   {
+    "code": "040",
+    "name": "Junction Of Church",
+    "registered2023": 532
+   },
+   {
+    "code": "041",
+    "name": "52 Oshodi Rd",
+    "registered2023": 491
+   },
+   {
+    "code": "042",
+    "name": "50 Oshodi Rd",
+    "registered2023": 858
+   },
+   {
+    "code": "043",
+    "name": "56, Oshodi",
+    "registered2023": 514
+   },
+   {
+    "code": "044",
+    "name": "59, Oshodoi",
+    "registered2023": 750
+   },
+   {
+    "code": "045",
+    "name": "Local Pry Schoo, Oshodi Road",
+    "registered2023": 802
+   },
+   {
+    "code": "046",
+    "name": "Local Pry Schoo, Oshodi Road II",
+    "registered2023": 759
+   },
+   {
+    "code": "047",
+    "name": "Folorunso Pry School",
+    "registered2023": 694
+   },
+   {
+    "code": "048",
+    "name": "Junct. Of Aduke/Odu",
+    "registered2023": 646
+   },
+   {
+    "code": "049",
+    "name": "7, Olusoji Street",
+    "registered2023": 680
+   },
+   {
+    "code": "050",
+    "name": "8, Olusoji Street",
+    "registered2023": 0
+   },
+   {
+    "code": "051",
+    "name": "Afariogun Pry Sch",
+    "registered2023": 0
+   },
+   {
+    "code": "052",
+    "name": "4, Jubrila Str",
+    "registered2023": 660
+   },
+   {
+    "code": "053",
+    "name": "12, Sadiku Str",
+    "registered2023": 912
+   },
+   {
+    "code": "054",
+    "name": "Junction Of Salami Okunade Str",
+    "registered2023": 285
+   },
+   {
+    "code": "055",
+    "name": "3, Salami Street",
+    "registered2023": 739
+   },
+   {
+    "code": "056",
+    "name": "Junct Of Adeogun",
+    "registered2023": 710
+   },
+   {
+    "code": "057",
+    "name": "Junciton Of Akinoso St./Afariogun St.",
+    "registered2023": 565
+   },
+   {
+    "code": "058",
+    "name": "3, Afariogun Street, Oshodi",
+    "registered2023": 304
+   },
+   {
+    "code": "059",
+    "name": "Junct. Of Akinlawanson",
+    "registered2023": 0
+   },
+   {
+    "code": "060",
+    "name": "26, Abdulrasak St.",
+    "registered2023": 684
+   },
+   {
+    "code": "061",
+    "name": "12, Agalaya St.",
+    "registered2023": 770
+   },
+   {
+    "code": "062",
+    "name": "Junction Of Ishola D",
+    "registered2023": 553
+   },
+   {
+    "code": "063",
+    "name": "1, Ishola Daniel Str,",
+    "registered2023": 902
+   },
+   {
+    "code": "064",
+    "name": "11, Ajumobi Str",
+    "registered2023": 445
+   },
+   {
+    "code": "065",
+    "name": "4, Adebayo Str",
+    "registered2023": 961
+   },
+   {
+    "code": "066",
+    "name": "Sehinde Calisto/Adewale Crhscent Jun",
+    "registered2023": 341
+   },
+   {
+    "code": "067",
+    "name": "3, Adewale Street",
+    "registered2023": 839
+   },
+   {
+    "code": "068",
+    "name": "Unity Pry School",
+    "registered2023": 568
+   },
+   {
+    "code": "069",
+    "name": "Junction Of Bolade",
+    "registered2023": 592
+   },
+   {
+    "code": "070",
+    "name": "Junct Of Bolade/S",
+    "registered2023": 750
+   },
+   {
+    "code": "071",
+    "name": "Junc Of Bolade /S",
+    "registered2023": 750
+   },
+   {
+    "code": "072",
+    "name": "1, Reti-Oluwa Street",
+    "registered2023": 573
+   },
+   {
+    "code": "073",
+    "name": "5, Afariogun Str",
+    "registered2023": 66
+   },
+   {
+    "code": "074",
+    "name": "25, Oyetayo St",
+    "registered2023": 410
+   },
+   {
+    "code": "075",
+    "name": "9, Ariyibi Oke Str,",
+    "registered2023": 373
+   },
+   {
+    "code": "076",
+    "name": "12, Akinpelu Street",
+    "registered2023": 12
+   },
+   {
+    "code": "077",
+    "name": "Hse 3, Okunowa Str",
+    "registered2023": 9
+   },
+   {
+    "code": "078",
+    "name": "Booth At Inasa",
+    "registered2023": 10
+   },
+   {
+    "code": "079",
+    "name": "8, Emmanuel Str",
+    "registered2023": 65
+   },
+   {
+    "code": "080",
+    "name": "Infront Of Magistr",
+    "registered2023": 497
+   },
+   {
+    "code": "081",
+    "name": "9, Akinniku Str",
+    "registered2023": 39
+   },
+   {
+    "code": "082",
+    "name": "3, Alade St",
+    "registered2023": 43
+   },
+   {
+    "code": "083",
+    "name": "33 Brown Str",
+    "registered2023": 635
+   },
+   {
+    "code": "084",
+    "name": "24, Balogun Str, Osodi",
+    "registered2023": 55
+   },
+   {
+    "code": "085",
+    "name": "6, Banjoko Str",
+    "registered2023": 426
+   },
+   {
+    "code": "086",
+    "name": "10, Oredein Str, Oshodi",
+    "registered2023": 33
+   },
+   {
+    "code": "087",
+    "name": "5, Inasa Str, Oshodi",
+    "registered2023": 33
+   },
+   {
+    "code": "088",
+    "name": "46, Church Str,",
+    "registered2023": 88
+   },
+   {
+    "code": "089",
+    "name": "23, Chruch Street,",
+    "registered2023": 346
+   },
+   {
+    "code": "090",
+    "name": "28, Alimi Oke Street, Oshodi",
+    "registered2023": 13
+   },
+   {
+    "code": "091",
+    "name": "10, Alimi Oke Street",
+    "registered2023": 0
+   },
+   {
+    "code": "092",
+    "name": "1 Kale Close",
+    "registered2023": 34
+   },
+   {
+    "code": "093",
+    "name": "House 25, Mosaku Street,",
+    "registered2023": 453
+   },
+   {
+    "code": "094",
+    "name": "Junc Of Adunkle Str",
+    "registered2023": 30
+   },
+   {
+    "code": "095",
+    "name": "31, Eniyanlobinu Str",
+    "registered2023": 39
+   },
+   {
+    "code": "096",
+    "name": "16, Mabayoje Str",
+    "registered2023": 61
+   },
+   {
+    "code": "097",
+    "name": "1, Orona Str",
+    "registered2023": 335
+   },
+   {
+    "code": "098",
+    "name": "Wesley Pry School Oshodi II",
+    "registered2023": 321
+   },
+   {
+    "code": "099",
+    "name": "Orile 77/79",
+    "registered2023": 83
+   },
+   {
+    "code": "100",
+    "name": "53, Oshodi Road",
+    "registered2023": 311
+   },
+   {
+    "code": "101",
+    "name": "Alimi Oke/Ile Film",
+    "registered2023": 61
+   },
+   {
+    "code": "102",
+    "name": "90, Oshodi Road, Oshodi",
+    "registered2023": 79
+   },
+   {
+    "code": "103",
+    "name": "20, Olusoje Str",
+    "registered2023": 29
+   },
+   {
+    "code": "104",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "105",
+    "name": "Hse 24 Sadiku Str",
+    "registered2023": 54
+   },
+   {
+    "code": "106",
+    "name": "16, Salami Str",
+    "registered2023": 0
+   },
+   {
+    "code": "107",
+    "name": "4, Agbalaya Str",
+    "registered2023": 26
+   },
+   {
+    "code": "108",
+    "name": "12, Ishola Daniel",
+    "registered2023": 27
+   },
+   {
+    "code": "109",
+    "name": "16, Adebayo Str",
+    "registered2023": 77
+   },
+   {
+    "code": "110",
+    "name": "7, Adewale Cresc.",
+    "registered2023": 94
+   },
+   {
+    "code": "111",
+    "name": "46, Bolade Str",
+    "registered2023": 537
+   },
+   {
+    "code": "112",
+    "name": "5, Suwebatu Ajala",
+    "registered2023": 345
+   }
+  ]
+ },
+ {
+  "code": "RA06",
+  "name": "Mafoluku",
+  "units": [
+   {
+    "code": "001",
+    "name": "Booth At 16 Ogunoloko",
+    "registered2023": 982
+   },
+   {
+    "code": "002",
+    "name": "Booth At Junction Rafiu",
+    "registered2023": 850
+   },
+   {
+    "code": "003",
+    "name": "10, Raliatu Mamudu",
+    "registered2023": 799
+   },
+   {
+    "code": "004",
+    "name": "Junction Bello Str",
+    "registered2023": 785
+   },
+   {
+    "code": "005",
+    "name": "Comp Of St. Paul Pry",
+    "registered2023": 1450
+   },
+   {
+    "code": "006",
+    "name": "Juct Of Makinde/ Sunmola",
+    "registered2023": 750
+   },
+   {
+    "code": "007",
+    "name": "26 Agbelekale",
+    "registered2023": 750
+   },
+   {
+    "code": "008",
+    "name": "5, Agbeleke Str",
+    "registered2023": 631
+   },
+   {
+    "code": "009",
+    "name": "29, Adesanya Street",
+    "registered2023": 795
+   },
+   {
+    "code": "010",
+    "name": "9, Adesanya St",
+    "registered2023": 804
+   },
+   {
+    "code": "011",
+    "name": "9, Olayiya Stret",
+    "registered2023": 683
+   },
+   {
+    "code": "012",
+    "name": "2, Olayiya Stret",
+    "registered2023": 916
+   },
+   {
+    "code": "013",
+    "name": "At 33, Olaiya Street",
+    "registered2023": 782
+   },
+   {
+    "code": "014",
+    "name": "At 65, Olaiya Str",
+    "registered2023": 639
+   },
+   {
+    "code": "015",
+    "name": "Juct Of Ogunkoya",
+    "registered2023": 813
+   },
+   {
+    "code": "016",
+    "name": "Airport Juction/ Ogunkoya",
+    "registered2023": 596
+   },
+   {
+    "code": "017",
+    "name": "At Juct Of Oloyede",
+    "registered2023": 721
+   },
+   {
+    "code": "018",
+    "name": "Booth At 4, Omilade",
+    "registered2023": 639
+   },
+   {
+    "code": "019",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "020",
+    "name": "10, Mafoluku Road",
+    "registered2023": 750
+   },
+   {
+    "code": "021",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "022",
+    "name": "Botth At Ogunyinka Lane",
+    "registered2023": 732
+   },
+   {
+    "code": "023",
+    "name": "Open Space Along Ogunyinka",
+    "registered2023": 926
+   },
+   {
+    "code": "024",
+    "name": "Booth At 46, Eyinogun Str",
+    "registered2023": 898
+   },
+   {
+    "code": "025",
+    "name": "Junction Enyinogun Str",
+    "registered2023": 920
+   },
+   {
+    "code": "026",
+    "name": "At 2 Eyinogun Str",
+    "registered2023": 855
+   },
+   {
+    "code": "027",
+    "name": "At 4 Baba Str",
+    "registered2023": 921
+   },
+   {
+    "code": "028",
+    "name": "Junciton Peluola Raji",
+    "registered2023": 920
+   },
+   {
+    "code": "029",
+    "name": "Junction Of Iyemoja Str",
+    "registered2023": 768
+   },
+   {
+    "code": "030",
+    "name": "Booth 11 Yemoja Str",
+    "registered2023": 820
+   },
+   {
+    "code": "031",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "032",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "033",
+    "name": "Mafoluku Gram",
+    "registered2023": 332
+   },
+   {
+    "code": "034",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "035",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "036",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "037",
+    "name": "",
+    "registered2023": 0
+   },
+   {
+    "code": "038",
+    "name": "23, Ogunoloko Str",
+    "registered2023": 79
+   },
+   {
+    "code": "039",
+    "name": "5, Rafiu Crescent",
+    "registered2023": 181
+   },
+   {
+    "code": "040",
+    "name": "34 Raliat Memudu",
+    "registered2023": 36
+   },
+   {
+    "code": "041",
+    "name": "14b, Okanlawon Str",
+    "registered2023": 10
+   },
+   {
+    "code": "042",
+    "name": "70a Makinde",
+    "registered2023": 720
+   },
+   {
+    "code": "043",
+    "name": "Beside Mainde Police",
+    "registered2023": 750
+   },
+   {
+    "code": "044",
+    "name": "61, Makinde Str",
+    "registered2023": 56
+   },
+   {
+    "code": "045",
+    "name": "12, Sunmola Abayomi",
+    "registered2023": 14
+   },
+   {
+    "code": "046",
+    "name": "9, Sunmola Abayomi",
+    "registered2023": 11
+   },
+   {
+    "code": "047",
+    "name": "10, Agbelekale",
+    "registered2023": 206
+   },
+   {
+    "code": "048",
+    "name": "Makinde/Adesanya",
+    "registered2023": 39
+   },
+   {
+    "code": "049",
+    "name": "15, Adesanya Str",
+    "registered2023": 34
+   },
+   {
+    "code": "050",
+    "name": "4, Olaiya Str",
+    "registered2023": 47
+   },
+   {
+    "code": "051",
+    "name": "35, Olaiya Str",
+    "registered2023": 66
+   },
+   {
+    "code": "052",
+    "name": "9, Musa Oyinbo Str",
+    "registered2023": 11
+   },
+   {
+    "code": "053",
+    "name": "25, Mafoluku Road,",
+    "registered2023": 488
+   },
+   {
+    "code": "054",
+    "name": "12, Ogunyinka Str",
+    "registered2023": 26
+   },
+   {
+    "code": "055",
+    "name": "Open Sapce Ogunyinka",
+    "registered2023": 17
+   },
+   {
+    "code": "056",
+    "name": "70, Eyinogun Str",
+    "registered2023": 26
+   },
+   {
+    "code": "057",
+    "name": "24, Eyinogun Str",
+    "registered2023": 29
+   },
+   {
+    "code": "058",
+    "name": "21, Eyinogun Str",
+    "registered2023": 64
+   },
+   {
+    "code": "059",
+    "name": "2, Bada Str",
+    "registered2023": 10
+   },
+   {
+    "code": "060",
+    "name": "16, Peluola/Raji",
+    "registered2023": 23
+   },
+   {
+    "code": "061",
+    "name": "13, Iyemoja Str",
+    "registered2023": 20
+   }
+  ]
+ },
+ {
+  "code": "RA07",
+  "name": "Shogunle",
+  "units": [
+   {
+    "code": "001",
+    "name": "Booth At Junction Of Julius Sowunmi St./Tiwalade St. Sogunle",
+    "registered2023": 704
+   },
+   {
+    "code": "002",
+    "name": "Along Julius Sowunmi St./Tiwalde St.",
+    "registered2023": 633
+   },
+   {
+    "code": "003",
+    "name": "At No. 13 Esuola St. Sogunle",
+    "registered2023": 569
+   },
+   {
+    "code": "004",
+    "name": "By The Junction Of Olori St./Julius Sowunmi St.",
+    "registered2023": 569
+   },
+   {
+    "code": "005",
+    "name": "At Olori St. (By House 10)",
+    "registered2023": 756
+   },
+   {
+    "code": "006",
+    "name": "At House No. 10 Saka St.",
+    "registered2023": 818
+   },
+   {
+    "code": "007",
+    "name": "At No 8 Opoosun Street Shogunle",
+    "registered2023": 643
+   },
+   {
+    "code": "008",
+    "name": "At No. 5 Ayinke St. Sogunle",
+    "registered2023": 82
+   },
+   {
+    "code": "009",
+    "name": "At No. 7 Fabukade St. Sogunle",
+    "registered2023": 717
+   },
+   {
+    "code": "010",
+    "name": "At 19 Ago-Owu St. Sogunle",
+    "registered2023": 685
+   },
+   {
+    "code": "011",
+    "name": "At 14 Simbi St. Sogunle",
+    "registered2023": 661
+   },
+   {
+    "code": "012",
+    "name": "Junction Of Egbapeju St./Arowosegbe St.",
+    "registered2023": 477
+   },
+   {
+    "code": "013",
+    "name": "Open Space At Egbapeju St./Arowosegbe",
+    "registered2023": 455
+   },
+   {
+    "code": "014",
+    "name": "492 Agege Motor Road",
+    "registered2023": 563
+   },
+   {
+    "code": "015",
+    "name": "20, Araromi St.",
+    "registered2023": 615
+   },
+   {
+    "code": "016",
+    "name": "7, Bello Owosho St.",
+    "registered2023": 695
+   },
+   {
+    "code": "017",
+    "name": "Junction Of Market Lane/Kadiri Alimi St.",
+    "registered2023": 561
+   },
+   {
+    "code": "018",
+    "name": "7, Alhaja Abibat St. Sogunle",
+    "registered2023": 629
+   },
+   {
+    "code": "019",
+    "name": "22, Majekodunmi St. Sogunle",
+    "registered2023": 750
+   },
+   {
+    "code": "020",
+    "name": "28, Majekodunmi St. Sogunle",
+    "registered2023": 603
+   },
+   {
+    "code": "021",
+    "name": "8, Anike St. Sogunle",
+    "registered2023": 634
+   },
+   {
+    "code": "022",
+    "name": "Ago Owu Pry. Sch. (Blk L) N.A.F",
+    "registered2023": 288
+   },
+   {
+    "code": "023",
+    "name": "Ago Owu Pry. Sch. (Blk P & M) N.A.F",
+    "registered2023": 551
+   },
+   {
+    "code": "024",
+    "name": "Ago Owu Pry. Sch. (Blk P & M) N.A.F Base",
+    "registered2023": 203
+   },
+   {
+    "code": "025",
+    "name": "Ago Owu Pry. Sch. (Blk Q & N) N.A.F Base",
+    "registered2023": 699
+   },
+   {
+    "code": "026",
+    "name": "Folaranmi Pry. Sch. (Blk R & Q) N.A.F. Base",
+    "registered2023": 688
+   },
+   {
+    "code": "027",
+    "name": "Within The Folaranmi Pry. Sch. (Blk R & Q) N.A.F. Base",
+    "registered2023": 485
+   },
+   {
+    "code": "028",
+    "name": "Folaranmi Pry. Sch. (Blk R & Q) N.A.F. Base",
+    "registered2023": 733
+   },
+   {
+    "code": "029",
+    "name": "Folaranmi Pry. Sch. (Blk T2) N.A.F. Base",
+    "registered2023": 435
+   },
+   {
+    "code": "030",
+    "name": "Folaranmi Pry. Sch. (Blk T2/S) N.A.F. Base Centre I",
+    "registered2023": 629
+   },
+   {
+    "code": "031",
+    "name": "Folaranmi Pry. Sch. (Blk T2/S) N.A.F. Base II",
+    "registered2023": 492
+   },
+   {
+    "code": "032",
+    "name": "19, Saka Street, Shogunle",
+    "registered2023": 74
+   },
+   {
+    "code": "033",
+    "name": "28, Alhaja Abibat Street, Shogunle",
+    "registered2023": 40
+   },
+   {
+    "code": "034",
+    "name": "36, Majekodunmi Street, Shogunle",
+    "registered2023": 740
+   }
+  ]
+ },
+ {
+  "code": "RA08",
+  "name": "Sogunle Alasia",
+  "units": [
+   {
+    "code": "001",
+    "name": "3 Tiwalade St. Sogunle",
+    "registered2023": 456
+   },
+   {
+    "code": "002",
+    "name": "Jacob Taiwo/Abiodun Junction",
+    "registered2023": 578
+   },
+   {
+    "code": "003",
+    "name": "5, Jacob Taiwo St.",
+    "registered2023": 755
+   },
+   {
+    "code": "004",
+    "name": "Junction Of Ajisegiri/Jimmy St.",
+    "registered2023": 806
+   },
+   {
+    "code": "005",
+    "name": "Junction Of Abiodun/Haruna Subair St.",
+    "registered2023": 506
+   },
+   {
+    "code": "006",
+    "name": "6, Aberuagba St.",
+    "registered2023": 563
+   },
+   {
+    "code": "007",
+    "name": "10, Aberuagba St.",
+    "registered2023": 655
+   },
+   {
+    "code": "008",
+    "name": "Junction Of Olaleye/Adeyanju St.",
+    "registered2023": 624
+   },
+   {
+    "code": "009",
+    "name": "Junction Of Alh. Ajani/African Church St.",
+    "registered2023": 390
+   },
+   {
+    "code": "010",
+    "name": "Junction Of Okeji St./Wuraola St. I",
+    "registered2023": 182
+   },
+   {
+    "code": "011",
+    "name": "Junction Of Okeji St./Wuraola St. II",
+    "registered2023": 685
+   },
+   {
+    "code": "012",
+    "name": "3, Wuraola St.",
+    "registered2023": 517
+   },
+   {
+    "code": "013",
+    "name": "Junction Of Diran Alake St./Sadiku St.",
+    "registered2023": 822
+   },
+   {
+    "code": "014",
+    "name": "Open Space Along Diran Alake St./Sadiku St.",
+    "registered2023": 629
+   },
+   {
+    "code": "015",
+    "name": "1, Osunyemi St.",
+    "registered2023": 540
+   },
+   {
+    "code": "016",
+    "name": "Ewu Primary School",
+    "registered2023": 945
+   },
+   {
+    "code": "017",
+    "name": "11, Asoland Street",
+    "registered2023": 600
+   },
+   {
+    "code": "018",
+    "name": "Araoye/Osemene St. Junction",
+    "registered2023": 561
+   },
+   {
+    "code": "019",
+    "name": "Junction Of Anthony Obe/Adeoso Lane I",
+    "registered2023": 766
+   },
+   {
+    "code": "020",
+    "name": "Junction Of Anthony Obe/Adeoso Lane II",
+    "registered2023": 755
+   },
+   {
+    "code": "021",
+    "name": "13, Olafuyi Popoola St.",
+    "registered2023": 738
+   },
+   {
+    "code": "022",
+    "name": "9, Aremu Olatunbosun St.",
+    "registered2023": 538
+   },
+   {
+    "code": "023",
+    "name": "Sodunke/Olusoji Junction",
+    "registered2023": 453
+   },
+   {
+    "code": "024",
+    "name": "Booth Along Sodunke/Olusoji Junction II",
+    "registered2023": 806
+   },
+   {
+    "code": "025",
+    "name": "Ileshomi Babayanju St. (Open Space Along The Road) I",
+    "registered2023": 898
+   },
+   {
+    "code": "026",
+    "name": "Ileshomi Babayanju St. (Open Space Along The Road) II",
+    "registered2023": 813
+   },
+   {
+    "code": "027",
+    "name": "(Saka/Raji St.) By House No. 21",
+    "registered2023": 615
+   },
+   {
+    "code": "028",
+    "name": "21, Alh. Atanda St. Sogunle",
+    "registered2023": 558
+   },
+   {
+    "code": "029",
+    "name": "4, Alhaji Atanda St. Sogunle",
+    "registered2023": 622
+   },
+   {
+    "code": "030",
+    "name": "6, Akinsoji St. Sogunle",
+    "registered2023": 673
+   },
+   {
+    "code": "031",
+    "name": "Junction Of Orobiyi/Ayorinde St.",
+    "registered2023": 590
+   },
+   {
+    "code": "032",
+    "name": "Junction Of Arowojobe St./Olatunji St.",
+    "registered2023": 631
+   },
+   {
+    "code": "033",
+    "name": "Junction Of Oyegunwa/Olatunji St. I",
+    "registered2023": 756
+   },
+   {
+    "code": "034",
+    "name": "Junction Of Oyegunwa/Olatunji St. II",
+    "registered2023": 616
+   },
+   {
+    "code": "035",
+    "name": "Junction Of Sopeju St./Adewunmi Ogefon St.",
+    "registered2023": 595
+   },
+   {
+    "code": "036",
+    "name": "5, Sopeju St. Sogunle",
+    "registered2023": 418
+   },
+   {
+    "code": "037",
+    "name": "7, Sopeju Street Sogunle",
+    "registered2023": 350
+   },
+   {
+    "code": "038",
+    "name": "18, Odalume St. Sogunle",
+    "registered2023": 488
+   },
+   {
+    "code": "039",
+    "name": "32, Odalume St. Sogunle",
+    "registered2023": 479
+   },
+   {
+    "code": "040",
+    "name": "51, Bello St. Sogunle",
+    "registered2023": 637
+   },
+   {
+    "code": "041",
+    "name": "3, Bello St. Sogunle",
+    "registered2023": 442
+   },
+   {
+    "code": "042",
+    "name": "22, Bello St. Sogunle",
+    "registered2023": 612
+   },
+   {
+    "code": "043",
+    "name": "8, Jacob Taiwo Street.",
+    "registered2023": 12
+   },
+   {
+    "code": "044",
+    "name": "28, Ajisegiri /Jimmy Street.",
+    "registered2023": 49
+   },
+   {
+    "code": "045",
+    "name": "Junction Of Ogundele /Diran Alake",
+    "registered2023": 44
+   },
+   {
+    "code": "046",
+    "name": "1-7, Ogundele Str. Ewu Tuntun I",
+    "registered2023": 750
+   },
+   {
+    "code": "047",
+    "name": "1-7, Ogundele Str. Ewu Tuntun II",
+    "registered2023": 286
+   },
+   {
+    "code": "048",
+    "name": "23, Akanni Sowunmi Street.",
+    "registered2023": 14
+   },
+   {
+    "code": "049",
+    "name": "21, Anthony Obe Street. Sogunle.",
+    "registered2023": 31
+   },
+   {
+    "code": "050",
+    "name": "1, Alhaji Sodunke Street",
+    "registered2023": 3
+   },
+   {
+    "code": "051",
+    "name": "23, Ileshomi Babayanju Street.",
+    "registered2023": 83
+   },
+   {
+    "code": "052",
+    "name": "28, Ileshomi Babayanju Street.",
+    "registered2023": 38
+   },
+   {
+    "code": "053",
+    "name": "",
+    "registered2023": 32
+   }
+  ]
+ }
+]

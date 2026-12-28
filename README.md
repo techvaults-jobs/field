@@ -1,0 +1,85 @@
+# Shanana 2027: Field reporting & monitoring
+
+Election-day tools for **Ayedun Taiwo "Shanana" (APC)**, House of Representatives candidate for Oshodi–Isolo Federal Constituency I, Lagos. Election day: **16 January 2027**. This sits next to the campaign website at [honshanana.com](https://honshanana.com).
+
+One deployment serves two private subdomains:
+
+| Subdomain | Who | What |
+|---|---|---|
+| `field.honshanana.com` | Polling unit agents / field marshals (phones) | Send the unit's figures, live counts, I-Report pictures and the final result |
+| `monitoring.honshanana.com` | Campaign back office | Live totals, per-ward and per-unit figures, flags, pictures, agents, recruits, CSV export |
+
+Neither is meant to be found: `robots.txt` disallows everything, every response sends `X-Robots-Tag: noindex, nofollow`, and every page has a `noindex` meta tag. Both need a sign-in, except the public **"Become an agent"** page (`field.…/join`).
+
+## What an agent reports (per polling unit)
+
+1. **Registered voters**: from the INEC register pasted at the unit.
+2. **Accredited voters**: BVAS accreditation; can be updated as it grows.
+3. **Total votes cast**.
+4. **Live count, for vs against**: *for Shanana (APC)* and *against (all other parties)*. Sent every 5–10 minutes as the running total. **The latest value is the current figure**, and every earlier value is kept with its timestamp.
+5. **I-Report**: a picture (situation / incident / result sheet) with a comment. Pictures are shrunk on the phone (~1600px JPEG) before sending, to cope with weak networks.
+6. **Final result**: all figures from the EC8A result sheet, plus rejected votes, confirmed by the agent, plus a picture of the sheet.
+
+A few things for election day itself:
+
+- **Offline-safe.** If there's no network, a report is saved on the phone and resends by itself when the network returns. Each report has an ID, so a resend never counts twice. An older reading that arrives late goes into the history but doesn't overwrite a newer figure.
+- **Checks that warn, not block.** The app flags figures that don't add up: more accredited than registered, more votes cast than accredited, or for + against + rejected above votes cast. The agent can still send (they may be reporting real over-voting), and the back office sees a flag.
+- **Units without an agent.** The dashboard shows them. The `/join` page lists units that still need an agent; the back office approves a volunteer, which creates their agent account and a PIN.
+
+## Back office
+
+- **Overview**: for/against totals and share, coverage (units reporting, final results, units with an agent), turnout, a ward table, a *Needs attention* list (flags, and units quiet for 30+ min), the latest updates and pictures. Refreshes every 15 s.
+- **Polling units**: filter by ward and status (no agent / awaiting / reporting / quiet / final / flagged), search by unit, agent or phone.
+- **Unit page**: current figures, a running-count chart over time, the full history (who sent what, when), pictures, agents (call / WhatsApp), and a **back-office entry** for figures phoned in. Corrections are added to the history; nothing is overwritten.
+- **Agents**: add an agent (6-digit PIN shown once, with a **Send on WhatsApp** button), move them to another unit, reset the PIN, disable.
+- **Recruits**: volunteers from `/join`. *Make agent* creates the account and PIN.
+- **Team**: Admins (manage everything) and Viewers (read-only).
+- **Export**: current figures per unit, or the full report history, as CSV.
+
+## Data
+
+Wards and polling units are seeded from the 2023 result sheets already published on the campaign site (*Election Collation* page): 5 wards (RA01, RA02, RA06, RA07, RA08), 361 units, with the 2023 register for reference. Seeding is idempotent: it only adds missing units and never touches figures. To add units, extend `prisma/data/polling-units.json` and redeploy.
+
+## Security
+
+- Agents sign in with phone + 6-digit PIN (bcrypt). After 5 wrong PINs the account locks for 15 min, and there's a per-IP rate limit.
+- Back office uses email + password (bcrypt), rate limited.
+- Sessions are signed HttpOnly cookies (`SESSION_SECRET`), separate for agents and back office. Disabling an agent takes effect immediately.
+- Pictures live outside the web root. Only back-office users (or the agent who sent them) can view them. Uploads are checked by file signature, not just their declared type.
+- CSV export defuses spreadsheet formulas.
+
+## Running locally
+
+```bash
+cp .env.example .env        # set DATABASE_URL, SESSION_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD
+npm install
+npm run setup               # prisma generate + db push + seed (wards, units, first admin)
+npm run dev
+```
+
+Open http://localhost:3000/field and http://localhost:3000/monitor. To try the subdomain routing locally, set `FIELD_HOST=field.localhost` and `MONITOR_HOST=monitoring.localhost`, then open http://field.localhost:3000.
+
+## Deploying on Railway
+
+1. Create a project from this repo and add a **PostgreSQL** database.
+2. Add a **Volume** to the app service mounted at `/data`.
+3. Set these variables on the app service:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+   | `SESSION_SECRET` | `openssl rand -base64 36` |
+   | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | first admin (used only while no admin exists) |
+   | `FIELD_HOST` | `field.honshanana.com` |
+   | `MONITOR_HOST` | `monitoring.honshanana.com` |
+   | `UPLOAD_DIR` | `/data/uploads` |
+
+4. Under **Settings → Networking**, add both custom domains, then create the CNAME records Railway shows at the DNS host for honshanana.com.
+
+`railway.toml` runs the build gate (schema validate, typecheck, build). On start it applies the schema (refusing anything that would drop data), seeds, and serves. Health check: `/api/health`.
+
+On the Railway URL itself (`*.up.railway.app`), both apps are reachable under `/field` and `/monitor`.
+
+## Stack
+
+Next.js 16 (App Router, server actions) · React 19 · Prisma 6 + PostgreSQL · Tailwind CSS 4 · jose (sessions) · bcryptjs · zod.
