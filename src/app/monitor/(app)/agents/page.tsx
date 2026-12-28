@@ -1,4 +1,6 @@
+import { FileUp } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { UnitDatalist } from "@/components/unit-datalist";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -22,22 +24,29 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
     <div className="space-y-5">
       {canEdit && <UnitDatalist />}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold text-brand-900">Agents <span className="text-base font-normal text-neutral-500">({agents.length})</span></h1>
-        <form className="flex gap-2">
-          <input name="q" defaultValue={q} placeholder="Name or phone" className="input py-1.5 text-sm" />
-          <button className="btn-ghost py-1.5 text-sm">Search</button>
-        </form>
+        <h1 className="text-2xl font-bold text-brand-900">Agents <span className="text-base font-normal text-muted-foreground">({agents.length})</span></h1>
+        <div className="flex flex-wrap gap-2">
+          <form className="flex gap-2">
+            <input name="q" defaultValue={q} placeholder="Name or phone" className="input" aria-label="Search agents" />
+            <button className="btn-ghost">Search</button>
+          </form>
+          {canEdit && (
+            <Link href={`${base}/agents/import`} className={buttonVariants({ variant: "brand" })}>
+              <FileUp className="size-4" /> Import from spreadsheet
+            </Link>
+          )}
+        </div>
       </div>
       {canEdit && (
         <section className="card p-5">
           <h2 className="mb-1 font-semibold">Add an agent</h2>
-          <p className="mb-3 text-sm text-neutral-600">A 6-digit PIN is created and shown once. Send it to the agent with the WhatsApp button.</p>
+          <p className="mb-3 text-sm text-muted-foreground">A 6-digit PIN is created and shown once. Send it to the agent with the WhatsApp button.</p>
           <NewAgentForm fieldUrl={url} />
         </section>
       )}
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs text-neutral-500 uppercase">
+          <thead className="bg-muted/60 text-left text-xs text-muted-foreground uppercase">
             <tr>
               <th className="px-4 py-2">Agent</th>
               <th className="px-3 py-2">Polling unit</th>
@@ -46,24 +55,24 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
               {canEdit && <th className="px-3 py-2">Manage</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-border">
             {agents.map((a) => (
               <tr key={a.id} className={a.status === "DISABLED" ? "opacity-55" : ""}>
                 <td className="px-4 py-2.5">
                   <p className="font-medium">{a.name}{a.status === "DISABLED" && " (disabled)"}</p>
-                  <p className="text-xs text-neutral-500">{a.phone}{a.lockedUntil && a.lockedUntil > new Date() ? " · locked (wrong PINs)" : ""}</p>
+                  <p className="text-xs text-muted-foreground">{a.phone}{a.lockedUntil && a.lockedUntil > new Date() ? " · locked (wrong PINs)" : ""}</p>
                 </td>
                 <td className="px-3 py-2.5">
                   {a.pollingUnit ? (
                     <Link href={`${base}/units/${a.pollingUnit.id}`} className="text-brand-800 hover:underline">
-                      {a.pollingUnit.ward.code}/{a.pollingUnit.code} <span className="text-xs text-neutral-500">{a.pollingUnit.name}</span>
+                      {a.pollingUnit.ward.code}/{a.pollingUnit.code} <span className="text-xs text-muted-foreground">{a.pollingUnit.name}</span>
                     </Link>
                   ) : (
-                    <span className="text-red-700">Not assigned</span>
+                    <span className="text-danger">Not assigned</span>
                   )}
                 </td>
                 <td className="px-3 py-2.5 text-right tabular-nums">{a._count.reports} · {a._count.photos} 📷</td>
-                <td className="px-3 py-2.5 text-xs text-neutral-500">
+                <td className="px-3 py-2.5 text-xs text-muted-foreground">
                   {a.lastSeenAt?.toLocaleString("en-NG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short", timeZone: "Africa/Lagos" }) ?? "Never"}
                 </td>
                 {canEdit && (
@@ -75,7 +84,7 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
             ))}
           </tbody>
         </table>
-        {!agents.length && <p className="p-8 text-center text-neutral-500">No agents yet.</p>}
+        {!agents.length && <p className="p-8 text-center text-muted-foreground">No agents yet.</p>}
       </div>
     </div>
   );

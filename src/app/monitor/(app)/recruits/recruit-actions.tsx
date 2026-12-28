@@ -16,9 +16,9 @@ export function RecruitActions({ id, name, needsUnit, fieldUrl }: { id: string; 
       </form>
       <form action={rejectRecruit}>
         <input type="hidden" name="recruitId" value={id} />
-        <button className="text-xs text-neutral-500 hover:text-red-700">Decline</button>
+        <button className="text-xs text-muted-foreground hover:text-danger">Decline</button>
       </form>
-      {state?.error && <p className="text-xs text-red-700">{state.error}</p>}
+      {state?.error && <p className="text-xs text-danger">{state.error}</p>}
     </div>
   );
 }

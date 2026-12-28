@@ -1,22 +1,34 @@
 "use client";
 
+import { LogIn } from "lucide-react";
 import { useActionState } from "react";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { FieldHint, Label } from "@/components/ui/label";
 import { loginAgent } from "../actions";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(loginAgent, undefined);
   return (
-    <form action={action} className="card space-y-4 p-5">
-      <div>
-        <label className="label" htmlFor="phone">Phone number</label>
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required placeholder="0803 123 4567" className="field-input" />
-      </div>
-      <div>
-        <label className="label" htmlFor="pin">6-digit PIN</label>
-        <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="current-password" required className="field-input tracking-[.5em]" />
-      </div>
-      {state?.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">{state.error}</p>}
-      <button disabled={pending} className="btn-primary w-full text-lg">{pending ? "Signing in…" : "Sign in"}</button>
-    </form>
+    <Card className="p-6 sm:p-7">
+      <h2 className="text-xl font-bold text-brand-900">Agent sign in</h2>
+      <p className="mt-1 text-sm text-muted-foreground">You stay signed in through election day.</p>
+      <form action={action} className="mt-6 space-y-4">
+        <div>
+          <Label htmlFor="phone">Phone number</Label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" required placeholder="0803 123 4567" className="field-input" />
+        </div>
+        <div>
+          <Label htmlFor="pin">6-digit PIN</Label>
+          <input id="pin" name="pin" type="password" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="current-password" required className="field-input tracking-[.5em]" />
+          <FieldHint>Forgot it? Call your ward coordinator for a new PIN.</FieldHint>
+        </div>
+        {state?.error && <Alert tone="danger">{state.error}</Alert>}
+        <Button disabled={pending} size="xl" className="w-full">
+          <LogIn className="size-5" /> {pending ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+    </Card>
   );
 }

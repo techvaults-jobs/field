@@ -15,9 +15,9 @@ const time = (d: Date) => d.toLocaleTimeString("en-NG", { hour: "2-digit", minut
 function Tile({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
   const body = (
     <div className="card h-full p-4">
-      <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-neutral-900">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-neutral-500">{sub}</p>}
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
   return href ? <Link href={href} className="block hover:opacity-90">{body}</Link> : body;
@@ -45,7 +45,7 @@ export default async function Overview() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-brand-900">Election day overview</h1>
-          <p className="text-sm text-neutral-600">House of Representatives · Oshodi–Isolo Federal Constituency I · latest figure from each polling unit</p>
+          <p className="text-sm text-muted-foreground">House of Representatives · Oshodi–Isolo Federal Constituency I · latest figure from each polling unit</p>
         </div>
         <AutoRefresh />
       </div>
@@ -53,16 +53,16 @@ export default async function Overview() {
       <section className="card grid gap-6 p-5 md:grid-cols-[1fr_1.4fr]">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 uppercase"><i className="size-2.5 rounded-sm bg-for" /> For Shanana (APC)</p>
-            <p className="text-4xl font-black tabular-nums text-neutral-900">{fmt(t.votesFor)}</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-for" /> For Shanana (APC)</p>
+            <p className="text-4xl font-black tabular-nums text-foreground">{fmt(t.votesFor)}</p>
           </div>
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against (others)</p>
-            <p className="text-4xl font-black tabular-nums text-neutral-900">{fmt(t.votesAgainst)}</p>
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against (others)</p>
+            <p className="text-4xl font-black tabular-nums text-foreground">{fmt(t.votesAgainst)}</p>
           </div>
-          <p className="col-span-2 text-sm text-neutral-600">
+          <p className="col-span-2 text-sm text-muted-foreground">
             {tally ? (
-              <>Lead: <b className="text-neutral-900">{t.votesFor >= t.votesAgainst ? "+" : "−"}{fmt(Math.abs(t.votesFor - t.votesAgainst))}</b> from {t.reporting} reporting units</>
+              <>Lead: <b className="text-foreground">{t.votesFor >= t.votesAgainst ? "+" : "−"}{fmt(Math.abs(t.votesFor - t.votesAgainst))}</b> from {t.reporting} reporting units</>
             ) : (
               "No counts yet."
             )}
@@ -70,7 +70,7 @@ export default async function Overview() {
         </div>
         <div className="flex flex-col justify-center">
           <ShareBar forV={t.votesFor} against={t.votesAgainst} height="h-5" />
-          <p className="mt-3 text-xs text-neutral-500">Running counts change through the day. Only units marked final ({t.final}) have result-sheet figures.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Running counts change through the day. Only units marked final ({t.final}) have result-sheet figures.</p>
         </div>
       </section>
 
@@ -87,10 +87,10 @@ export default async function Overview() {
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <section className="card overflow-hidden">
-          <h2 className="border-b border-neutral-100 px-5 py-3 font-semibold">By ward</h2>
+          <h2 className="border-b border-border px-5 py-3 font-semibold">By ward</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-neutral-50 text-left text-xs text-neutral-500 uppercase">
+              <thead className="bg-muted/60 text-left text-xs text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-2">Ward</th>
                   <th className="px-3 py-2 text-right">Reporting</th>
@@ -100,12 +100,12 @@ export default async function Overview() {
                   <th className="w-40 px-4 py-2">Share</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
+              <tbody className="divide-y divide-border">
                 {wards.map((w) => (
-                  <tr key={w.wardId} className="hover:bg-neutral-50">
+                  <tr key={w.wardId} className="hover:bg-muted/60">
                     <td className="px-4 py-2.5">
-                      <Link href={`${base}/units?ward=${w.wardId}`} className="font-medium text-brand-800 hover:underline">{w.code} · {w.name}</Link>
-                      <p className="text-xs text-neutral-500">{w.t.withAgent}/{w.t.units} with agent{w.t.flagged ? ` · ${w.t.flagged} flagged` : ""}</p>
+                      <Link href={`${base}/units?ward=${w.wardId}`} className="font-medium text-primary hover:underline">{w.code} · {w.name}</Link>
+                      <p className="text-xs text-muted-foreground">{w.t.withAgent}/{w.t.units} with agent{w.t.flagged ? ` · ${w.t.flagged} flagged` : ""}</p>
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{w.t.reporting}/{w.t.units}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{fmt(w.t.accredited)}</td>
@@ -120,12 +120,12 @@ export default async function Overview() {
         </section>
 
         <section className="card">
-          <h2 className="flex items-center gap-2 border-b border-neutral-100 px-5 py-3 font-semibold"><AlertTriangle className="size-4 text-amber-600" /> Needs attention</h2>
-          <ul className="max-h-96 divide-y divide-neutral-100 overflow-y-auto text-sm">
+          <h2 className="flex items-center gap-2 border-b border-border px-5 py-3 font-semibold"><AlertTriangle className="size-4 text-warning" /> Needs attention</h2>
+          <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
             {flagged.map((u) => (
               <li key={u.id} className="px-5 py-2.5">
-                <Link href={`${base}/units/${u.id}`} className="font-medium text-brand-800 hover:underline">{u.ward.code}/{u.code} {u.name}</Link>
-                <p className="text-xs text-red-700">⚠ {u.flags.join(" · ")}</p>
+                <Link href={`${base}/units/${u.id}`} className="font-medium text-primary hover:underline">{u.ward.code}/{u.code} {u.name}</Link>
+                <p className="text-xs text-danger">⚠ {u.flags.join(" · ")}</p>
               </li>
             ))}
             {stale.slice(0, 15).map((u) => (
@@ -134,37 +134,37 @@ export default async function Overview() {
                 <StatusBadge status="STALE" />
               </li>
             ))}
-            {!flagged.length && !stale.length && <li className="px-5 py-6 text-center text-neutral-500">Nothing needs attention.</li>}
+            {!flagged.length && !stale.length && <li className="px-5 py-6 text-center text-muted-foreground">Nothing needs attention.</li>}
           </ul>
         </section>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <section className="card">
-          <h2 className="border-b border-neutral-100 px-5 py-3 font-semibold">Latest updates</h2>
-          <ul className="divide-y divide-neutral-100 text-sm">
+          <h2 className="border-b border-border px-5 py-3 font-semibold">Latest updates</h2>
+          <ul className="divide-y divide-border text-sm">
             {feed.map((r) => (
               <li key={r.id} className="flex gap-3 px-5 py-2.5">
-                <span className="w-12 shrink-0 text-xs text-neutral-500 tabular-nums">{time(r.createdAt)}</span>
+                <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{time(r.createdAt)}</span>
                 <div className="min-w-0">
-                  <Link href={`${base}/units/${r.pollingUnitId}`} className="font-medium text-brand-800 hover:underline">
+                  <Link href={`${base}/units/${r.pollingUnitId}`} className="font-medium text-primary hover:underline">
                     {r.pollingUnit.ward.code}/{r.pollingUnit.code} {r.pollingUnit.name}
                   </Link>
                   {r.isFinal && <span className="ml-2 rounded bg-brand-800 px-1.5 text-[10px] font-bold text-white">FINAL</span>}
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-muted-foreground">
                     {FIGURE_KEYS.filter((k) => r[k] != null).map((k) => `${FIGURE_LABELS[k].split(" (")[0]}: ${fmt(r[k])}`).join(" · ")}
                     {(r.admin || r.agent) && ` — ${r.admin ? `${r.admin.name} (office)` : r.agent?.name}`}
                   </p>
                 </div>
               </li>
             ))}
-            {!feed.length && <li className="px-5 py-6 text-center text-neutral-500">No reports yet.</li>}
+            {!feed.length && <li className="px-5 py-6 text-center text-muted-foreground">No reports yet.</li>}
           </ul>
         </section>
         <section className="card">
-          <h2 className="flex items-center justify-between border-b border-neutral-100 px-5 py-3 font-semibold">
+          <h2 className="flex items-center justify-between border-b border-border px-5 py-3 font-semibold">
             <span className="flex items-center gap-2"><Camera className="size-4" /> I-Reports</span>
-            <Link href={`${base}/photos`} className="text-sm font-normal text-brand-700 hover:underline">All</Link>
+            <Link href={`${base}/photos`} className="text-sm font-normal text-primary hover:underline">All</Link>
           </h2>
           <div className="grid grid-cols-3 gap-2 p-3">
             {photos.map((p) => (
@@ -176,7 +176,7 @@ export default async function Overview() {
                 </span>
               </Link>
             ))}
-            {!photos.length && <p className="col-span-3 py-6 text-center text-sm text-neutral-500">No pictures yet.</p>}
+            {!photos.length && <p className="col-span-3 py-6 text-center text-sm text-muted-foreground">No pictures yet.</p>}
           </div>
         </section>
       </div>

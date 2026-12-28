@@ -26,9 +26,9 @@ export default async function Photos({ searchParams }: { searchParams: Promise<{
         <AutoRefresh seconds={20} />
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
-        <Link href={`${base}/photos`} className={`rounded-full px-3 py-1 ${!k ? "bg-brand-800 text-white" : "bg-white text-neutral-700"}`}>All</Link>
+        <Link href={`${base}/photos`} className={`rounded-full px-3 py-1 ${!k ? "bg-brand-800 text-white" : "bg-white text-foreground"}`}>All</Link>
         {Object.entries(KINDS).map(([id, label]) => (
-          <Link key={id} href={`${base}/photos?kind=${id}`} className={`rounded-full px-3 py-1 ${k === id ? "bg-brand-800 text-white" : "bg-white text-neutral-700"}`}>{label}</Link>
+          <Link key={id} href={`${base}/photos?kind=${id}`} className={`rounded-full px-3 py-1 ${k === id ? "bg-brand-800 text-white" : "bg-white text-foreground"}`}>{label}</Link>
         ))}
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -40,19 +40,19 @@ export default async function Photos({ searchParams }: { searchParams: Promise<{
             </a>
             <div className="space-y-1 p-3 text-sm">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className={`rounded px-1.5 py-0.5 font-semibold ${p.kind === "INCIDENT" ? "bg-red-100 text-red-800" : p.kind === "RESULT_SHEET" ? "bg-brand-100 text-brand-800" : "bg-neutral-100 text-neutral-700"}`}>{KINDS[p.kind]}</span>
-                <span className="text-neutral-500">{p.createdAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}</span>
+                <span className={`rounded px-1.5 py-0.5 font-semibold ${p.kind === "INCIDENT" ? "bg-danger-soft text-danger" : p.kind === "RESULT_SHEET" ? "bg-brand-100 text-brand-800" : "bg-muted text-foreground"}`}>{KINDS[p.kind]}</span>
+                <span className="text-muted-foreground">{p.createdAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}</span>
               </div>
-              <Link href={`${base}/units/${p.pollingUnitId}`} className="block font-medium text-brand-800 hover:underline">
+              <Link href={`${base}/units/${p.pollingUnitId}`} className="block font-medium text-primary hover:underline">
                 {p.pollingUnit.ward.code}/{p.pollingUnit.code} {p.pollingUnit.name}
               </Link>
-              {p.comment && <p className="text-neutral-700">{p.comment}</p>}
-              <p className="text-xs text-neutral-500">{p.agent ? `${p.agent.name} · ${p.agent.phone}` : ""}</p>
+              {p.comment && <p className="text-foreground">{p.comment}</p>}
+              <p className="text-xs text-muted-foreground">{p.agent ? `${p.agent.name} · ${p.agent.phone}` : ""}</p>
             </div>
           </article>
         ))}
       </div>
-      {!photos.length && <p className="card p-10 text-center text-neutral-500">No pictures yet.</p>}
+      {!photos.length && <p className="card p-10 text-center text-muted-foreground">No pictures yet.</p>}
     </div>
   );
 }

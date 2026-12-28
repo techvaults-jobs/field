@@ -25,7 +25,7 @@ export function NewAgentForm({ fieldUrl }: { fieldUrl: string }) {
         </div>
         <button disabled={pending} className="btn-primary py-2">{pending ? "Adding…" : "Add agent"}</button>
       </form>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       {state?.pin && state.phone && <PinReveal phone={state.phone} pin={state.pin} fieldUrl={fieldUrl} />}
     </div>
   );
@@ -35,7 +35,7 @@ export function AgentActions({ agent, fieldUrl }: { agent: { id: string; name: s
   const [open, setOpen] = useState(false);
   const [pinState, pinAction, pinPending] = useActionState(resetAgentPin, undefined);
   const [state, action, pending] = useActionState(updateAgent, undefined);
-  if (!open) return <button onClick={() => setOpen(true)} className="text-sm font-medium text-brand-700 hover:underline">Manage</button>;
+  if (!open) return <button onClick={() => setOpen(true)} className="text-sm font-medium text-primary hover:underline">Manage</button>;
   return (
     <div className="w-72 space-y-2">
       <form action={action} className="flex gap-2">
@@ -51,13 +51,13 @@ export function AgentActions({ agent, fieldUrl }: { agent: { id: string; name: s
         <form action={action}>
           <input type="hidden" name="agentId" value={agent.id} />
           <input type="hidden" name="status" value={agent.status === "ACTIVE" ? "DISABLED" : "ACTIVE"} />
-          <button disabled={pending} className={`btn-ghost px-2.5 py-1 text-xs ${agent.status === "ACTIVE" ? "text-red-700" : ""}`}>
+          <button disabled={pending} className={`btn-ghost px-2.5 py-1 text-xs ${agent.status === "ACTIVE" ? "text-danger" : ""}`}>
             {agent.status === "ACTIVE" ? "Disable" : "Enable"}
           </button>
         </form>
-        <button onClick={() => setOpen(false)} className="px-2 text-xs text-neutral-500">Close</button>
+        <button onClick={() => setOpen(false)} className="px-2 text-xs text-muted-foreground">Close</button>
       </div>
-      {state?.error && <p className="text-xs text-red-700">{state.error}</p>}
+      {state?.error && <p className="text-xs text-danger">{state.error}</p>}
       {state?.ok && <p className="text-xs text-brand-700">{state.ok}</p>}
       {pinState?.pin && pinState.phone && <PinReveal name={agent.name} phone={pinState.phone} pin={pinState.pin} fieldUrl={fieldUrl} />}
     </div>

@@ -25,7 +25,7 @@ export function CorrectionForm({ pollingUnitId }: { pollingUnitId: string }) {
         <label className="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="isFinal" className="size-4 accent-brand-700" /> Final result</label>
         <button disabled={pending} className="btn-primary py-2">{pending ? "Saving…" : "Save entry"}</button>
       </div>
-      {state?.error && <p className="text-sm text-red-700">{state.error}</p>}
+      {state?.error && <p className="text-sm text-danger">{state.error}</p>}
       {state?.ok && <p className="text-sm text-brand-700">{state.ok}</p>}
     </form>
   );

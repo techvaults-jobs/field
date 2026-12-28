@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Brand } from "@/components/brand";
+import { AuthShell } from "@/components/auth-shell";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
+import market from "../../../../public/images/oshodi-market.webp";
 import { JoinForm } from "./join-form";
 
 export const metadata = { title: "Become a polling unit agent" };
@@ -20,28 +21,34 @@ export default async function Join() {
       },
     }),
   ]);
+  const open = wards.reduce((n, w) => n + w.pollingUnits.filter((u) => u._count.agents === 0).length, 0);
   return (
-    <main>
-      <header className="bg-brand-900 px-5 pt-8 pb-14 text-white">
-        <Brand />
-        <h1 className="mt-6 text-3xl font-bold">Be our eyes at your polling unit</h1>
-        <p className="mt-2 text-white/80">
-          Many polling units still need a party agent and field reporter. Stand for Shanana at your unit on election day — 16 January 2027 — and send live
-          updates from your phone.
-        </p>
-      </header>
-      <div className="-mt-8 px-4 pb-12">
-        <JoinForm
-          wards={wards.map((w) => ({
-            id: w.id,
-            label: `${w.code} · ${w.name}`,
-            units: w.pollingUnits.map((u) => ({ id: u.id, label: `${u.code} — ${u.name}`, open: u._count.agents === 0 })),
-          }))}
-        />
-        <p className="mt-6 text-center text-sm text-neutral-600">
-          Already an agent? <Link href={`${base}/login`} className="font-semibold text-brand-700 underline">Sign in</Link>
-        </p>
-      </div>
-    </main>
+    <AuthShell
+      photo={market}
+      photoAlt="Market women at Oshodi"
+      eyebrow="Be part of the change"
+      title={<>Be our eyes at <span className="text-gold-500">your polling unit</span></>}
+      lead={
+        <>
+          <b className="text-white">{open}</b> polling units still need a party agent and field reporter. Stand for Shanana at your unit on 16 January 2027 and
+          send live updates from your phone.
+        </>
+      }
+      homeHref={base || "/"}
+      brandSub="Become an agent"
+      footer={
+        <>
+          Already an agent? <Link href={`${base}/login`} className="font-semibold text-primary underline-offset-4 hover:underline">Sign in</Link>
+        </>
+      }
+    >
+      <JoinForm
+        wards={wards.map((w) => ({
+          id: w.id,
+          label: `${w.code} · ${w.name}`,
+          units: w.pollingUnits.map((u) => ({ id: u.id, label: `${u.code} — ${u.name}`, open: u._count.agents === 0 })),
+        }))}
+      />
+    </AuthShell>
   );
 }

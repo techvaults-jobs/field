@@ -9,7 +9,8 @@ import { prisma } from "@/lib/db";
 import { FIGURE_KEYS, parseCount, type Figures } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
-import { generatePin } from "@/lib/pin";
+import { checkImport, MAX_IMPORT_ROWS, runImport, type CheckedRow, type ImportResult, type ImportRow } from "@/lib/agent-import";
+import { generatePin, hashPin } from "@/lib/pin";
 import { rateLimited } from "@/lib/ratelimit";
 import { recordReport } from "@/lib/reports";
 import { clearSession, createSession } from "@/lib/session";
@@ -41,7 +42,7 @@ export async function logoutAdmin() {
 
 async function pinHash() {
   const pin = generatePin();
-  return { pin, pinHash: await bcrypt.hash(pin, 10) };
+  return { pin, pinHash: await hashPin(pin) };
 }
 
 function refresh() {
@@ -146,10 +147,72 @@ export async function createAdminUser(_: ActionState, form: FormData): Promise<A
   return { ok: `${name} can now sign in.` };
 }
 
+function tempPassword() {
+  // Readable when read out over the phone: no 0/O or 1/l.
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => abc[b % abc.length]).join("").replace(/(.{4})(?!$)/g, "$1-");
+}
+
+export async function changeOwnPassword(_: ActionState, form: FormData): Promise<ActionState> {
+  const me = await requireAdmin();
+  const current = String(form.get("current") ?? "");
+  const next = String(form.get("next") ?? "");
+  if (rateLimited(`pw-change:${me.id}`, 8, 15 * 60_000)) return { error: "Too many attempts. Wait 15 minutes." };
+  if (next.length < 10) return { error: "New password must be at least 10 characters." };
+  if (next !== String(form.get("confirm") ?? "")) return { error: "The two new passwords do not match." };
+  if (next === current) return { error: "Choose a password different from the current one." };
+  const user = await prisma.adminUser.findUniqueOrThrow({ where: { id: me.id } });
+  if (!(await bcrypt.compare(current, user.passwordHash))) return { error: "Current password is not correct." };
+  await prisma.adminUser.update({ where: { id: me.id }, data: { passwordHash: await bcrypt.hash(next, 12), passwordChangedAt: new Date() } });
+  // Older sessions on other devices are now refused; keep this one going.
+  await createSession("admin", me.id);
+  return { ok: "Password changed. You were signed out on other devices." };
+}
+
+export async function resetMemberPassword(_: ActionState, form: FormData): Promise<ActionState> {
+  const me = await requireAdmin({ write: true });
+  const id = String(form.get("userId"));
+  if (id === me.id) return { error: "Use My account to change your own password." };
+  const user = await prisma.adminUser.findUnique({ where: { id } });
+  if (!user) return { error: "User not found." };
+  const password = tempPassword();
+  await prisma.adminUser.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 12), passwordChangedAt: new Date() } });
+  return { ok: `Temporary password for ${user.name}. Ask them to change it under My account.`, pin: password };
+}
+
 export async function removeAdminUser(form: FormData) {
   const me = await requireAdmin({ write: true });
   const id = String(form.get("userId"));
   if (id === me.id) return;
   await prisma.adminUser.delete({ where: { id } }).catch(() => {});
   refresh();
+}
+
+function cleanRows(rows: unknown): ImportRow[] | null {
+  if (!Array.isArray(rows) || rows.length > MAX_IMPORT_ROWS) return null;
+  return rows.map((r, i) => {
+    const o = (r ?? {}) as Record<string, unknown>;
+    return { line: Number(o.line) || i + 2, name: String(o.name ?? ""), phone: String(o.phone ?? ""), unit: String(o.unit ?? "") };
+  });
+}
+
+export async function previewAgentImport(rows: unknown): Promise<{ rows?: CheckedRow[]; error?: string }> {
+  await requireAdmin({ write: true });
+  const clean = cleanRows(rows);
+  if (!clean) return { error: `Up to ${MAX_IMPORT_ROWS} agents per file. Split it and import in parts.` };
+  return { rows: await checkImport(clean) };
+}
+
+export async function runAgentImport(rows: unknown, updateExisting: boolean): Promise<{ results?: ImportResult[]; skipped?: number; error?: string }> {
+  await requireAdmin({ write: true });
+  const clean = cleanRows(rows);
+  if (!clean) return { error: `Up to ${MAX_IMPORT_ROWS} agents per file.` };
+  try {
+    const out = await runImport(clean, !!updateExisting);
+    refresh();
+    return out;
+  } catch {
+    return { error: "Import failed and nothing was saved. Check the file and try again." };
+  }
 }

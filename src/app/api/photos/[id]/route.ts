@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { readSession } from "@/lib/session";
+import { currentAdmin, currentAgent } from "@/lib/auth";
 import { readPhoto } from "@/lib/uploads";
 
 // Pictures are private: back-office users see all, an agent sees their own.
@@ -7,9 +7,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const photo = await prisma.photo.findUnique({ where: { id } });
   if (!photo) return new Response("Not found", { status: 404 });
-  const adminId = await readSession("admin");
-  const agentId = adminId ? null : await readSession("agent");
-  if (!adminId && (!agentId || agentId !== photo.agentId)) return new Response("Forbidden", { status: 403 });
+  // Full checks, not just the cookie: a disabled agent or an admin session
+  // from before a password change is refused.
+  const admin = await currentAdmin();
+  const agent = admin ? null : await currentAgent();
+  if (!admin && (!agent || agent.id !== photo.agentId)) return new Response("Forbidden", { status: 403 });
   try {
     const bytes = await readPhoto(photo.fileName);
     return new Response(new Uint8Array(bytes), {

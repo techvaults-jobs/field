@@ -1,15 +1,20 @@
 import { LogOut } from "lucide-react";
 import { Brand } from "@/components/brand";
-import { requireAgent } from "@/lib/auth";
+import { Landing } from "@/components/landing/landing";
+import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { fmt } from "@/lib/figures";
+import { getBase } from "@/lib/hosts";
 import { logoutAgent } from "./actions";
 import { FieldConsole } from "./console";
 
 export const dynamic = "force-dynamic";
 
 export default async function FieldHome() {
-  const agent = await requireAgent();
+  // Signed out: the public front door. Signed in: the reporting console, so
+  // agents only ever need one address.
+  const agent = await currentAgent();
+  if (!agent) return <Landing base={await getBase("field")} />;
   const unit = agent.pollingUnit;
 
   const header = (
@@ -29,11 +34,11 @@ export default async function FieldHome() {
 
   if (!unit) {
     return (
-      <main>
+      <main className="mx-auto min-h-dvh max-w-lg">
         {header}
         <div className="card m-4 p-5">
           <p className="font-semibold">You have not been given a polling unit yet.</p>
-          <p className="mt-1 text-neutral-600">Call your ward coordinator. Once they assign you, reload this page.</p>
+          <p className="mt-1 text-muted-foreground">Call your ward coordinator. Once they assign you, reload this page.</p>
         </div>
       </main>
     );
@@ -50,7 +55,7 @@ export default async function FieldHome() {
   ]);
 
   return (
-    <main className="pb-16">
+    <main className="motion-page mx-auto min-h-dvh max-w-lg pb-16">
       {header}
       <section className="bg-brand-800 px-4 pb-5 text-white">
         <div className="rounded-2xl bg-white/10 p-4">

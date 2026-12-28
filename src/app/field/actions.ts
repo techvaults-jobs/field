@@ -92,9 +92,14 @@ export async function submitPhoto(_: FormState, form: FormData): Promise<FormSta
   if (!(file instanceof File) || file.size === 0) return { error: "Take or choose a picture first." };
   const kind = z.enum(["INCIDENT", "RESULT_SHEET", "GENERAL"]).catch("GENERAL").parse(form.get("kind"));
   const comment = String(form.get("comment") ?? "").trim().slice(0, 1000) || null;
+  const clientId = z.string().uuid().safeParse(form.get("clientId")).data ?? null;
+  const capturedRaw = z.string().datetime().safeParse(form.get("capturedAt")).data;
+  const capturedAt = capturedRaw ? new Date(Math.min(Date.parse(capturedRaw), Date.now())) : null;
+  // A phone that was offline may send the same picture twice.
+  if (clientId && (await prisma.photo.findFirst({ where: { clientId }, select: { id: true } }))) return { ok: "Picture already received." };
   try {
     const saved = await savePhoto(file);
-    await prisma.photo.create({ data: { ...saved, kind, comment, pollingUnitId: agent.pollingUnitId, agentId: agent.id } });
+    await prisma.photo.create({ data: { ...saved, kind, comment, clientId, capturedAt, pollingUnitId: agent.pollingUnitId, agentId: agent.id } });
     await prisma.pollingUnit.update({ where: { id: agent.pollingUnitId }, data: { lastReportAt: new Date() } });
   } catch (e) {
     return { error: e instanceof Error ? e.message : "Upload failed. Try again." };

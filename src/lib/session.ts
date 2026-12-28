@@ -32,15 +32,20 @@ export async function createSession(kind: Kind, sub: string) {
   });
 }
 
-export async function readSession(kind: Kind): Promise<string | null> {
+/** Subject and issue time (seconds) of a valid session, or null. */
+export async function readSessionClaims(kind: Kind): Promise<{ sub: string; iat: number } | null> {
   const token = (await cookies()).get(kind === "agent" ? AGENT_COOKIE : ADMIN_COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
-    return payload.kind === kind && typeof payload.sub === "string" ? payload.sub : null;
+    return payload.kind === kind && typeof payload.sub === "string" ? { sub: payload.sub, iat: payload.iat ?? 0 } : null;
   } catch {
     return null;
   }
+}
+
+export async function readSession(kind: Kind): Promise<string | null> {
+  return (await readSessionClaims(kind))?.sub ?? null;
 }
 
 export async function clearSession(kind: Kind) {

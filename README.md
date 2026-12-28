@@ -22,7 +22,7 @@ Neither is meant to be found: `robots.txt` disallows everything, every response 
 
 A few things for election day itself:
 
-- **Offline-safe.** If there's no network, a report is saved on the phone and resends by itself when the network returns. Each report has an ID, so a resend never counts twice. An older reading that arrives late goes into the history but doesn't overwrite a newer figure.
+- **Offline-safe.** If there's no network, a report or picture is saved on the phone (figures in local storage, pictures in IndexedDB) and sends itself when the network returns. Each one carries an ID, so a resend never counts twice. An older reading that arrives late goes into the history but doesn't overwrite a newer figure.
 - **Checks that warn, not block.** The app flags figures that don't add up: more accredited than registered, more votes cast than accredited, or for + against + rejected above votes cast. The agent can still send (they may be reporting real over-voting), and the back office sees a flag.
 - **Units without an agent.** The dashboard shows them. The `/join` page lists units that still need an agent; the back office approves a volunteer, which creates their agent account and a PIN.
 
@@ -32,9 +32,20 @@ A few things for election day itself:
 - **Polling units**: filter by ward and status (no agent / awaiting / reporting / quiet / final / flagged), search by unit, agent or phone.
 - **Unit page**: current figures, a running-count chart over time, the full history (who sent what, when), pictures, agents (call / WhatsApp), and a **back-office entry** for figures phoned in. Corrections are added to the history; nothing is overwritten.
 - **Agents**: add an agent (6-digit PIN shown once, with a **Send on WhatsApp** button), move them to another unit, reset the PIN, disable.
+- **Import agents**: upload a CSV, or paste from Excel / Google Sheets: *Name, Phone, Polling unit* (`RA01/011`), or separate *Ward* and *Unit* columns. Every row is checked before anything is saved (phone format, unit exists, duplicates in the file, already registered). Then import, and download the PINs with ready-made WhatsApp links. Existing agents are left alone unless you tick *update*, which moves them and issues a new PIN. Up to 1,000 rows per file.
 - **Recruits**: volunteers from `/join`. *Make agent* creates the account and PIN.
-- **Team**: Admins (manage everything) and Viewers (read-only).
+- **Team**: Admins (manage everything) and Viewers (read-only). An admin can **reset a teammate's password**: a temporary one is shown once, and the teammate is signed out.
+- **My account**: change your own password. This signs you out on every other device.
 - **Export**: current figures per unit, or the full report history, as CSV.
+
+## Look and feel
+
+The look follows honshanana.com: deep APC green and gold, Outfit and Caveat fonts, the candidate's photos, and the APC flag (drawn from the party logo on the site). The UI uses the usual Techvaults building blocks (`src/components/ui`: button, input, card, badge, alert, password input; HSL theme tokens in `globals.css`; Sonner toasts; sidebar plus phone tab-bar shell).
+
+- `field.…/` signed out: the public **front page** (hero, countdown to election day, live coverage, what agents report, the day's timeline, gallery, volunteer call with per-ward needs). Signed in: the agent's reporting console, at the same address.
+- Sign-in and join pages share one split layout: photo and flag on one side, form on the other.
+
+Images are in `public/images`, taken from honshanana.com, resized to WebP with metadata stripped.
 
 ## Data
 
@@ -43,6 +54,7 @@ Wards and polling units are seeded from the 2023 result sheets already published
 ## Security
 
 - Agents sign in with phone + 6-digit PIN (bcrypt). After 5 wrong PINs the account locks for 15 min, and there's a per-IP rate limit.
+- A back-office session issued before the account's last password change or reset is refused everywhere, including exports and photos.
 - Back office uses email + password (bcrypt), rate limited.
 - Sessions are signed HttpOnly cookies (`SESSION_SECRET`), separate for agents and back office. Disabling an agent takes effect immediately.
 - Pictures live outside the web root. Only back-office users (or the agent who sent them) can view them. Uploads are checked by file signature, not just their declared type.

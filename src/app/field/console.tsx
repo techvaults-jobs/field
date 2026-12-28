@@ -2,8 +2,10 @@
 
 import { Camera, CheckCircle2, CloudOff, History, Minus, Plus, Send, Vote, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, type Figures } from "@/lib/figures";
+import { toast } from "sonner";
+import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
 import { submitPhoto, submitReport, type ReportInput } from "./actions";
 
 type Unit = Figures & { isFinal: boolean; lastReportAt: string | null };
@@ -34,26 +36,21 @@ type Tab = "count" | "turnout" | "photo" | "final" | "history";
 export function FieldConsole({ unit, history, photos }: { unit: Unit; history: Entry[]; photos: PhotoItem[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("count");
-  const [queued, setQueued] = useState(0);
-  const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
+  const [queued, setQueued] = useState({ reports: 0, photos: 0 });
   const [photoKind, setPhotoKind] = useState("GENERAL");
+  const flushing = useRef(false);
 
-  const notify = (ok: boolean, text: string) => {
-    setFlash({ ok, text });
-    setTimeout(() => setFlash(null), 5000);
-  };
-
-  // Resend anything saved while the network was down, oldest first.
+  // Resend anything saved while the network was down, oldest first: the
+  // figures, then the pictures.
   const flush = useCallback(async () => {
-    const items = readOutbox();
-    setQueued(items.length);
-    if (!items.length) return;
+    if (flushing.current) return;
+    flushing.current = true;
     let sent = 0;
-    const left = [...items];
+    const left = [...readOutbox()];
     while (left.length) {
       try {
         const res = await submitReport(left[0]);
-        if (!res.ok) notify(false, `A saved report could not be sent: ${res.error}`);
+        if (!res.ok) toast.error(`A saved report could not be sent: ${res.error}`);
         left.shift();
         sent++;
       } catch {
@@ -61,8 +58,26 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
       }
     }
     writeOutbox(left);
-    setQueued(left.length);
-    if (sent) router.refresh();
+    let photosLeft = await queuedPhotos();
+    if (!left.length) {
+      for (const p of photosLeft) {
+        try {
+          const res = await submitPhoto(undefined, photoForm(p.blob, p.kind, p.comment, p.clientId, p.capturedAt));
+          if (res?.error) toast.error(`A saved picture could not be sent: ${res.error}`);
+          await removePhoto(p.clientId);
+          sent++;
+        } catch {
+          break;
+        }
+      }
+      photosLeft = await queuedPhotos();
+    }
+    setQueued({ reports: left.length, photos: photosLeft.length });
+    flushing.current = false;
+    if (sent) {
+      toast.success(`Back online: ${sent} saved item${sent > 1 ? "s" : ""} sent.`);
+      router.refresh();
+    }
   }, [router]);
 
   useEffect(() => {
@@ -80,17 +95,22 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
     const input: ReportInput = { ...figures, ...extra, clientId: crypto.randomUUID(), capturedAt: new Date().toISOString() };
     try {
       const res = await submitReport(input);
-      if (!res.ok) return notify(false, res.error), false;
-      notify(true, `Sent at ${time(input.capturedAt)}`);
+      if (!res.ok) return toast.error(res.error), false;
+      toast.success(`Sent at ${time(input.capturedAt)}`);
       router.refresh();
       return true;
     } catch {
       const items = [...readOutbox(), input];
       writeOutbox(items);
-      setQueued(items.length);
-      notify(true, "No network. Saved on this phone — it will send by itself when network returns.");
+      setQueued((q) => ({ ...q, reports: items.length }));
+      toast.warning("No network. Saved on this phone — it will send by itself when network returns.");
       return true;
     }
+  }
+
+  async function savePhotoOffline(p: Parameters<typeof queuePhoto>[0]) {
+    await queuePhoto(p);
+    setQueued((q) => ({ ...q, photos: q.photos + 1 }));
   }
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
@@ -104,23 +124,22 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
   return (
     <div>
       <CurrentFigures unit={unit} />
-      {queued > 0 && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl bg-amber-100 p-3 text-sm font-medium text-amber-900">
-          <CloudOff className="size-5 shrink-0" /> {queued} report{queued > 1 ? "s" : ""} waiting for network.
-          <button onClick={flush} className="ml-auto underline">Retry</button>
+      {queued.reports + queued.photos > 0 && (
+        <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-warning/20 bg-warning-soft p-3 text-sm font-medium text-warning">
+          <CloudOff className="size-5 shrink-0" />
+          <span>
+            Waiting for network:{" "}
+            {[queued.reports && `${queued.reports} report${queued.reports > 1 ? "s" : ""}`, queued.photos && `${queued.photos} picture${queued.photos > 1 ? "s" : ""}`].filter(Boolean).join(" and ")}
+          </span>
+          <button onClick={flush} className="ml-auto font-semibold underline">Retry</button>
         </div>
       )}
-      {flash && (
-        <div role="status" className={`fixed inset-x-4 top-4 z-50 mx-auto max-w-md rounded-xl p-4 font-semibold shadow-lg ${flash.ok ? "bg-brand-800 text-white" : "bg-red-600 text-white"}`}>
-          {flash.text}
-        </div>
-      )}
-      <nav className="sticky top-0 z-10 mt-3 grid grid-cols-5 border-y border-neutral-200 bg-white">
+      <nav className="sticky top-0 z-10 mt-3 grid grid-cols-5 border-y border-border bg-card">
         {tabs.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${tab === t.id ? "border-b-2 border-brand-700 text-brand-800" : "text-neutral-500"}`}
+            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${tab === t.id ? "border-b-2 border-gold-500 text-primary" : "text-muted-foreground"}`}
           >
             {t.icon}
             {t.label}
@@ -130,7 +149,7 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
       <div className="p-4">
         {tab === "count" && <LiveCount unit={unit} send={send} />}
         {tab === "turnout" && <Turnout unit={unit} send={send} />}
-        {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} notify={notify} onSent={() => router.refresh()} />}
+        {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
         {tab === "final" && (
           <FinalResult
             unit={unit}
@@ -159,7 +178,7 @@ function CurrentFigures({ unit }: { unit: Unit }) {
           ["Votes cast", unit.votesCast],
         ].map(([k, v]) => (
           <div key={k as string} className="card p-2.5">
-            <p className="text-[11px] font-semibold text-neutral-500 uppercase">{k}</p>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase">{k}</p>
             <p className="text-xl font-bold tabular-nums">{fmt(v as number | null)}</p>
           </div>
         ))}
@@ -174,7 +193,7 @@ function CurrentFigures({ unit }: { unit: Unit }) {
           <p className="text-3xl font-black tabular-nums">{fmt(unit.votesAgainst)}</p>
         </div>
       </div>
-      <p className="mt-2 text-center text-xs text-neutral-500">
+      <p className="mt-2 text-center text-xs text-muted-foreground">
         {unit.isFinal ? "✅ Final result sent · " : ""}
         {share != null ? `${share}% for us · ` : ""}
         {unit.lastReportAt ? `Last update ${time(unit.lastReportAt)}` : "Nothing sent yet"}
@@ -193,14 +212,14 @@ function Stepper({ label, value, onChange, tone }: { label: string; value: strin
         <button type="button" onClick={() => bump(-1)} className="btn-ghost size-14 shrink-0 p-0" aria-label={`${label} minus one`}>
           <Minus />
         </button>
-        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="field-input text-center text-3xl text-neutral-900" aria-label={label} />
+        <input value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} inputMode="numeric" className="field-input text-center text-3xl text-foreground" aria-label={label} />
         <button type="button" onClick={() => bump(1)} className="btn-ghost size-14 shrink-0 p-0" aria-label={`${label} plus one`}>
           <Plus />
         </button>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {[5, 10, 20].map((n) => (
-          <button key={n} type="button" onClick={() => bump(n)} className="rounded-lg bg-neutral-100 py-2 text-sm font-semibold text-neutral-800">
+          <button key={n} type="button" onClick={() => bump(n)} className="rounded-lg bg-muted py-2 text-sm font-semibold text-foreground">
             +{n}
           </button>
         ))}
@@ -228,7 +247,7 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         Send the running count <b>every 5–10 minutes</b> while voting goes on. Always send the <b>total so far</b>, not just the new votes.
       </p>
       <Stepper label="For Shanana (APC)" value={forV} onChange={setFor} tone="for" />
@@ -244,7 +263,7 @@ function NumberField({ name, label, hint, current, value, onChange }: { name: st
   return (
     <div>
       <label className="label" htmlFor={name}>{label}</label>
-      {hint && <p className="-mt-0.5 mb-1.5 text-xs text-neutral-500">{hint}</p>}
+      {hint && <p className="-mt-0.5 mb-1.5 text-xs text-muted-foreground">{hint}</p>}
       <input id={name} value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder={current != null ? `Now: ${current}` : "Enter number"} className="field-input" />
     </div>
   );
@@ -267,7 +286,7 @@ function Turnout({ unit, send }: { unit: Unit; send: SendFn }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-600">Fill in only what you have now. You can update any number again later — the latest one counts.</p>
+      <p className="text-sm text-muted-foreground">Fill in only what you have now. You can update any number again later — the latest one counts.</p>
       <NumberField name="registered" label="1. Registered voters" hint="From the INEC register pasted at the polling unit." current={unit.registered} value={v.registered} onChange={set("registered")} />
       <NumberField name="accredited" label="2. Accredited voters" hint="People accredited (BVAS) so far. Update as it grows." current={unit.accredited} value={v.accredited} onChange={set("accredited")} />
       <NumberField name="votesCast" label="3. Total votes cast" hint="Everyone who has actually voted, all parties." current={unit.votesCast} value={v.votesCast} onChange={set("votesCast")} />
@@ -281,7 +300,7 @@ function Turnout({ unit, send }: { unit: Unit; send: SendFn }) {
 
 function Warnings({ items }: { items: string[] }) {
   return (
-    <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+    <div className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
       <p className="font-semibold">Please double-check:</p>
       <ul className="ml-4 list-disc">{items.map((w) => <li key={w}>{w}</li>)}</ul>
       <p className="mt-1 text-xs">You can still send if these are the real numbers.</p>
@@ -308,7 +327,7 @@ function FinalResult({ unit, send, goToSheet }: { unit: Unit; send: SendFn; goTo
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-600">
+      <p className="text-sm text-muted-foreground">
         After counting ends, copy the figures from the <b>official result sheet (EC8A)</b> and send them here. Then take a clear picture of the sheet.
       </p>
       {unit.isFinal && <p className="rounded-xl bg-brand-100 p-3 text-sm font-semibold text-brand-800">A final result has been sent. Send again only to correct it.</p>}
@@ -327,7 +346,7 @@ function FinalResult({ unit, send, goToSheet }: { unit: Unit; send: SendFn; goTo
       <button onClick={submit} disabled={busy || !confirmed || missing.length > 0 || invalid} className="btn-primary w-full py-4 text-lg">
         {busy ? "Sending…" : "Send final result"}
       </button>
-      {missing.length > 0 && <p className="text-center text-xs text-neutral-500">Fill in: {missing.map((k) => FIGURE_LABELS[k]).join(", ")}</p>}
+      {missing.length > 0 && <p className="text-center text-xs text-muted-foreground">Fill in: {missing.map((k) => FIGURE_LABELS[k]).join(", ")}</p>}
       <button onClick={goToSheet} className="btn-ghost w-full">
         <Camera className="size-5" /> Take picture of result sheet
       </button>
@@ -352,7 +371,29 @@ async function compress(file: File): Promise<Blob> {
   }
 }
 
-function IReport({ kind, setKind, photos, notify, onSent }: { kind: string; setKind: (k: string) => void; photos: PhotoItem[]; notify: (ok: boolean, t: string) => void; onSent: () => void }) {
+function photoForm(blob: Blob, kind: string, comment: string, clientId: string, capturedAt: string) {
+  const fd = new FormData();
+  fd.set("photo", new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" }));
+  fd.set("kind", kind);
+  fd.set("comment", comment);
+  fd.set("clientId", clientId);
+  fd.set("capturedAt", capturedAt);
+  return fd;
+}
+
+function IReport({
+  kind,
+  setKind,
+  photos,
+  saveOffline,
+  onSent,
+}: {
+  kind: string;
+  setKind: (k: string) => void;
+  photos: PhotoItem[];
+  saveOffline: (p: { clientId: string; capturedAt: string; kind: string; comment: string; blob: Blob }) => Promise<void>;
+  onSent: () => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [comment, setComment] = useState("");
@@ -367,22 +408,28 @@ function IReport({ kind, setKind, photos, notify, onSent }: { kind: string; setK
   async function submit() {
     if (!file) return;
     setBusy(true);
+    const blob = await compress(file);
+    const item = { clientId: crypto.randomUUID(), capturedAt: new Date().toISOString(), kind, comment, blob };
+    const done = () => {
+      pick(null);
+      setComment("");
+    };
     try {
-      const blob = await compress(file);
-      const fd = new FormData();
-      fd.set("photo", new File([blob], "photo.jpg", { type: blob.type || file.type }));
-      fd.set("kind", kind);
-      fd.set("comment", comment);
-      const res = await submitPhoto(undefined, fd);
-      if (res?.error) notify(false, res.error);
+      const res = await submitPhoto(undefined, photoForm(blob, kind, comment, item.clientId, item.capturedAt));
+      if (res?.error) toast.error(res.error);
       else {
-        notify(true, res?.ok ?? "Sent");
-        pick(null);
-        setComment("");
+        toast.success(res?.ok ?? "Sent");
+        done();
         onSent();
       }
     } catch {
-      notify(false, "No network. Your picture is still here — press Send again when you have network.");
+      try {
+        await saveOffline(item);
+        toast.warning("No network. Picture saved on this phone — it will send by itself when network returns.");
+        done();
+      } catch {
+        toast.error("No network, and this phone could not save the picture. Press Send again when you have network.");
+      }
     }
     setBusy(false);
   }
@@ -395,15 +442,15 @@ function IReport({ kind, setKind, photos, notify, onSent }: { kind: string; setK
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-600">Send a picture of what is happening — queues, materials, incidents, or the final result sheet — with a short comment.</p>
+      <p className="text-sm text-muted-foreground">Send a picture of what is happening — queues, materials, incidents, or the final result sheet — with a short comment.</p>
       <div className="grid grid-cols-3 gap-2">
         {kinds.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setKind(id)} className={`rounded-xl border-2 py-2.5 text-sm font-semibold ${kind === id ? (id === "INCIDENT" ? "border-against bg-red-50 text-against" : "border-brand-700 bg-brand-50 text-brand-800") : "border-neutral-200 bg-white text-neutral-600"}`}>
+          <button key={id} type="button" onClick={() => setKind(id)} className={`rounded-xl border-2 py-2.5 text-sm font-semibold ${kind === id ? (id === "INCIDENT" ? "border-against bg-danger-soft text-against" : "border-brand-700 bg-brand-50 text-brand-800") : "border-border bg-white text-muted-foreground"}`}>
             {label}
           </button>
         ))}
       </div>
-      <label className="card flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-3 text-neutral-500">
+      <label className="card flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-3 text-muted-foreground">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Selected" className="max-h-72 rounded-lg object-contain" />
@@ -438,13 +485,13 @@ function IReport({ kind, setKind, photos, notify, onSent }: { kind: string; setK
 }
 
 function HistoryList({ history }: { history: Entry[] }) {
-  if (!history.length) return <p className="text-center text-neutral-500">Nothing sent yet.</p>;
+  if (!history.length) return <p className="text-center text-muted-foreground">Nothing sent yet.</p>;
   return (
     <ol className="space-y-2">
       {history.map((h) => (
         <li key={h.id} className="card p-3 text-sm">
-          <div className="flex justify-between text-xs text-neutral-500">
-            <span className="font-semibold text-neutral-800">{time(h.at)}{h.isFinal && " · FINAL"}</span>
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{time(h.at)}{h.isFinal && " · FINAL"}</span>
             <span>{h.by}</span>
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
@@ -454,7 +501,7 @@ function HistoryList({ history }: { history: Entry[] }) {
               </span>
             ))}
           </div>
-          {h.note && <p className="mt-1 text-neutral-600 italic">“{h.note}”</p>}
+          {h.note && <p className="mt-1 text-muted-foreground italic">“{h.note}”</p>}
         </li>
       ))}
     </ol>

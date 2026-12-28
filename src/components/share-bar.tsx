@@ -6,7 +6,7 @@ export function ShareBar({ forV, against, height = "h-3", labels = true }: { for
   const f = pct(forV, total);
   return (
     <div>
-      <div className={`flex ${height} w-full gap-[2px] overflow-hidden rounded-full bg-neutral-100`} title={`For ${fmt(forV)} (${f}%) · Against ${fmt(against)} (${total ? Math.round((100 - f) * 10) / 10 : 0}%)`}>
+      <div className={`flex ${height} w-full gap-[2px] overflow-hidden rounded-full bg-muted`} title={`For ${fmt(forV)} (${f}%) · Against ${fmt(against)} (${total ? Math.round((100 - f) * 10) / 10 : 0}%)`}>
         {total > 0 && (
           <>
             <div className="bg-for" style={{ width: `${f}%` }} />
@@ -15,7 +15,7 @@ export function ShareBar({ forV, against, height = "h-3", labels = true }: { for
         )}
       </div>
       {labels && (
-        <div className="mt-1.5 flex justify-between text-xs text-neutral-600">
+        <div className="mt-1.5 flex justify-between text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><i className="size-2.5 rounded-sm bg-for" /> For {total ? `${f}%` : "—"}</span>
           <span className="inline-flex items-center gap-1.5">Against {total ? `${Math.round((100 - f) * 10) / 10}%` : "—"} <i className="size-2.5 rounded-sm bg-against" /></span>
         </div>

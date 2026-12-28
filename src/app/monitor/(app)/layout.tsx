@@ -1,6 +1,6 @@
-import { LogOut } from "lucide-react";
-import { Brand } from "@/components/brand";
-import { MonitorNav } from "@/components/monitor-nav";
+import { ApcMark } from "@/components/apc-flag";
+import { MobileTabBar, Sidebar } from "@/components/monitor-nav";
+import { UserMenu } from "@/components/user-menu";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
@@ -13,22 +13,19 @@ export default async function MonitorShell({ children }: { children: React.React
   const [base, pending] = await Promise.all([getBase("monitor"), prisma.recruit.count({ where: { status: "PENDING" } })]);
   return (
     <div className="min-h-dvh lg:flex">
-      <aside className="bg-brand-900 p-4 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col">
-        <div className="mb-4 flex items-center justify-between lg:mb-8">
-          <Brand sub="Monitoring" />
-        </div>
-        <MonitorNav base={base} pendingRecruits={pending} />
-        <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-4 text-sm lg:mt-auto">
-          <div className="min-w-0">
-            <p className="truncate font-medium">{admin.name}</p>
-            <p className="text-xs text-white/60">{admin.role === "ADMIN" ? "Admin" : "Viewer"}</p>
+      <Sidebar base={base} pendingRecruits={pending} />
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-border bg-background/85 px-4 py-2.5 backdrop-blur lg:px-8">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <ApcMark size={30} />
+            <span className="font-extrabold tracking-wider text-brand-900">SHANANA <span className="text-gold-500">2027</span></span>
           </div>
-          <form action={logoutAdmin}>
-            <button className="rounded-lg p-2 text-white/70 hover:bg-white/10" aria-label="Sign out"><LogOut className="size-4" /></button>
-          </form>
-        </div>
-      </aside>
-      <main className="min-w-0 flex-1 p-4 lg:p-8">{children}</main>
+          <p className="hidden text-sm text-muted-foreground lg:block">House of Representatives · Oshodi–Isolo Federal Constituency I · 16 January 2027</p>
+          <UserMenu name={admin.name} email={admin.email} role={admin.role} accountHref={`${base}/account`} logout={logoutAdmin} />
+        </header>
+        <main className="motion-page p-4 pb-24 lg:p-8">{children}</main>
+      </div>
+      <MobileTabBar base={base} pendingRecruits={pending} />
     </div>
   );
 }

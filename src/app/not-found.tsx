@@ -3,7 +3,7 @@ export default function NotFound() {
     <main className="flex min-h-dvh items-center justify-center p-6 text-center">
       <div>
         <p className="text-5xl font-bold text-brand-800">404</p>
-        <p className="mt-2 text-neutral-600">This page does not exist.</p>
+        <p className="mt-2 text-muted-foreground">This page does not exist.</p>
       </div>
     </main>
   );

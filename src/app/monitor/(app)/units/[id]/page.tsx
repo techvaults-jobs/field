@@ -37,7 +37,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`${base}/units?ward=${unit.wardId}`} className="text-sm text-brand-700 hover:underline">← {unit.ward.code} · {unit.ward.name}</Link>
+        <Link href={`${base}/units?ward=${unit.wardId}`} className="text-sm text-primary hover:underline">← {unit.ward.code} · {unit.ward.name}</Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-brand-900">PU {unit.code} — {unit.name}</h1>
           <StatusBadge status={status} />
@@ -46,7 +46,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
       </div>
 
       {flags.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div className="rounded-xl border border-danger/20 bg-danger-soft p-4 text-sm text-danger">
           <p className="font-semibold">Figures don&apos;t add up</p>
           <ul className="ml-4 list-disc">{flags.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
@@ -55,13 +55,13 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {FIGURE_KEYS.map((k) => (
           <div key={k} className="card p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500 uppercase">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase">
               {k === "votesFor" && <i className="size-2.5 rounded-sm bg-for" />}
               {k === "votesAgainst" && <i className="size-2.5 rounded-sm bg-against" />}
               {FIGURE_LABELS[k]}
             </p>
             <p className="mt-1 text-2xl font-bold tabular-nums">{fmt(unit[k])}</p>
-            {k === "registered" && unit.registered2023 != null && <p className="text-xs text-neutral-500">2023: {fmt(unit.registered2023)}</p>}
+            {k === "registered" && unit.registered2023 != null && <p className="text-xs text-muted-foreground">2023: {fmt(unit.registered2023)}</p>}
           </div>
         ))}
       </section>
@@ -79,8 +79,8 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               {unit.agents.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-medium">{a.name} {a.status === "DISABLED" && <span className="text-xs text-red-700">(disabled)</span>}</p>
-                    <p className="text-xs text-neutral-500">
+                    <p className="font-medium">{a.name} {a.status === "DISABLED" && <span className="text-xs text-danger">(disabled)</span>}</p>
+                    <p className="text-xs text-muted-foreground">
                       <a href={`tel:${a.phone}`} className="hover:underline">{a.phone}</a> · last seen {a.lastSeenAt ? at(a.lastSeenAt) : "never"}
                     </p>
                   </div>
@@ -89,7 +89,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-neutral-600">No agent yet. <Link href={`${base}/recruits`} className="text-brand-700 underline">Check recruits</Link> or <Link href={`${base}/agents`} className="text-brand-700 underline">add one</Link>.</p>
+            <p className="text-sm text-muted-foreground">No agent yet. <Link href={`${base}/recruits`} className="text-primary underline">Check recruits</Link> or <Link href={`${base}/agents`} className="text-primary underline">add one</Link>.</p>
           )}
         </section>
       </div>
@@ -102,7 +102,7 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               <a key={p.id} href={`/api/photos/${p.id}`} target="_blank" rel="noreferrer" className="block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/api/photos/${p.id}`} alt={p.comment ?? ""} loading="lazy" className="aspect-[4/3] w-full rounded-lg object-cover" />
-                <p className="mt-1 text-xs text-neutral-500">{at(p.createdAt)} · {p.kind === "RESULT_SHEET" ? "Result sheet" : p.kind === "INCIDENT" ? "⚠ Incident" : "Situation"}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{at(p.createdAt)} · {p.kind === "RESULT_SHEET" ? "Result sheet" : p.kind === "INCIDENT" ? "⚠ Incident" : "Situation"}</p>
                 {p.comment && <p className="text-sm">{p.comment}</p>}
               </a>
             ))}
@@ -111,9 +111,9 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
       )}
 
       <section className="card overflow-x-auto">
-        <h2 className="border-b border-neutral-100 px-5 py-3 font-semibold">Full history ({unit.reports.length})</h2>
+        <h2 className="border-b border-border px-5 py-3 font-semibold">Full history ({unit.reports.length})</h2>
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs text-neutral-500 uppercase">
+          <thead className="bg-muted/60 text-left text-xs text-muted-foreground uppercase">
             <tr>
               <th className="px-4 py-2">Time</th>
               <th className="px-3 py-2">By</th>
@@ -121,24 +121,24 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               <th className="px-3 py-2">Note</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody className="divide-y divide-border">
             {unit.reports.map((r) => (
               <tr key={r.id} className={r.adminId ? "bg-gold-100/50" : ""}>
                 <td className="px-4 py-2 whitespace-nowrap tabular-nums">{at(r.capturedAt)}{r.isFinal && <span className="ml-1.5 rounded bg-brand-800 px-1 text-[10px] font-bold text-white">FINAL</span>}</td>
                 <td className="px-3 py-2 text-xs">{r.admin ? `${r.admin.name} (office)` : r.agent?.name}</td>
                 {FIGURE_KEYS.map((k) => <td key={k} className="px-3 py-2 text-right tabular-nums">{r[k] != null ? fmt(r[k]) : ""}</td>)}
-                <td className="px-3 py-2 text-xs text-neutral-600">{r.note}</td>
+                <td className="px-3 py-2 text-xs text-muted-foreground">{r.note}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {!unit.reports.length && <p className="p-6 text-center text-neutral-500">No reports yet.</p>}
+        {!unit.reports.length && <p className="p-6 text-center text-muted-foreground">No reports yet.</p>}
       </section>
 
       {admin.role === "ADMIN" && (
         <section className="card p-5">
           <h2 className="font-semibold">Back-office entry</h2>
-          <p className="mb-3 text-sm text-neutral-600">For figures phoned in, or to correct a mistake. It is added to the history — nothing is overwritten.</p>
+          <p className="mb-3 text-sm text-muted-foreground">For figures phoned in, or to correct a mistake. It is added to the history — nothing is overwritten.</p>
           <CorrectionForm pollingUnitId={unit.id} />
         </section>
       )}
