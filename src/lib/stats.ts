@@ -67,3 +67,23 @@ export function byWard(units: UnitRow[]) {
   }
   return [...map.values()].map((w) => ({ ...w, t: totals(w.units) }));
 }
+
+const ELECTION = Date.parse("2027-01-16T08:30:00+01:00");
+const BUCKET = 30 * 60_000;
+
+/** Whole days until polls open (0 or less on and after election day). */
+export function daysToElection(now = Date.now()) {
+  return Math.ceil((ELECTION - now) / 86_400_000);
+}
+
+/** Reports received per 30 minutes over the last 12 hours. */
+export async function activityBuckets(now = Date.now()) {
+  const since = Math.floor((now - 12 * 3600_000) / BUCKET) * BUCKET;
+  const recent = await prisma.report.findMany({ where: { createdAt: { gte: new Date(since) } }, select: { createdAt: true } });
+  const buckets = Array.from({ length: 24 }, (_, i) => ({ start: new Date(since + i * BUCKET), count: 0 }));
+  for (const r of recent) {
+    const i = Math.floor((r.createdAt.getTime() - since) / BUCKET);
+    if (buckets[i]) buckets[i].count++;
+  }
+  return buckets;
+}

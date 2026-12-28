@@ -2,7 +2,8 @@ import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
-import market from "../../../../public/images/oshodi-market.webp";
+import { CREDITS, PhotoCredit } from "@/components/photo-credit";
+import pollingUnit from "../../../../public/images/polling-unit-2023.webp";
 import { JoinForm } from "./join-form";
 
 export const metadata = { title: "Become a polling unit agent" };
@@ -24,8 +25,10 @@ export default async function Join() {
   const open = wards.reduce((n, w) => n + w.pollingUnits.filter((u) => u._count.agents === 0).length, 0);
   return (
     <AuthShell
-      photo={market}
-      photoAlt="Market women at Oshodi"
+      photo={pollingUnit}
+      photoAlt="Voters, INEC officials and a voting cubicle at a polling unit during the 2023 general election"
+      photoPosition="object-center"
+      credit={<PhotoCredit {...CREDITS.pollingUnit} />}
       eyebrow="Be part of the change"
       title={<>Be our eyes at <span className="text-gold-500">your polling unit</span></>}
       lead={

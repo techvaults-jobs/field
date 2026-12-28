@@ -28,6 +28,13 @@ async function main() {
   }
   console.log(`seed: ${wards.length} wards, ${added} polling units added`);
 
+  // Some units have no name on the 2023 sheets. Give them a clear label so
+  // lists and the live feed never show a blank. Only blank names are touched.
+  const unnamed = await prisma.pollingUnit.findMany({ where: { name: { in: ["", " "] } }, select: { id: true, code: true } });
+  for (const u of unnamed)
+    await prisma.pollingUnit.update({ where: { id: u.id }, data: { name: `Polling unit ${u.code} (name not on 2023 sheet)` } });
+  if (unnamed.length) console.log(`seed: labelled ${unnamed.length} unnamed polling units`);
+
   const admins = await prisma.adminUser.count({ where: { role: "ADMIN" } });
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;

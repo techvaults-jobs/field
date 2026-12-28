@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CheckCircle2, CloudOff, History, Minus, Plus, Send, Vote, Users } from "lucide-react";
+import { Camera, CheckCircle2, ClipboardList, CloudOff, History, Minus, Plus, Send, Vote, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, type Figures } from "@/lib/figures";
@@ -167,37 +167,51 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
 }
 
 function CurrentFigures({ unit }: { unit: Unit }) {
-  const total = (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0);
-  const share = total ? Math.round(((unit.votesFor ?? 0) / total) * 100) : null;
+  const f = unit.votesFor ?? 0, a = unit.votesAgainst ?? 0;
+  const total = f + a;
+  const share = total ? Math.round((f / total) * 100) : null;
   return (
-    <section className="mx-4 -mt-0 pt-4">
-      <div className="grid grid-cols-3 gap-2 text-center">
-        {[
-          ["Registered", unit.registered],
-          ["Accredited", unit.accredited],
-          ["Votes cast", unit.votesCast],
-        ].map(([k, v]) => (
-          <div key={k as string} className="card p-2.5">
-            <p className="text-[11px] font-semibold text-muted-foreground uppercase">{k}</p>
-            <p className="text-xl font-bold tabular-nums">{fmt(v as number | null)}</p>
+    <section className="relative z-[1] mx-4 -mt-1 pt-4">
+      <div className="card overflow-hidden">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-stretch">
+          <div className="bg-for p-4 text-white">
+            <p className="text-[11px] font-bold tracking-wider uppercase opacity-85">For Shanana</p>
+            <p className="mt-0.5 text-4xl font-black tabular-nums">{fmt(unit.votesFor)}</p>
+          </div>
+          <div className="grid place-items-center bg-card px-2.5 text-xs font-black text-muted-foreground">VS</div>
+          <div className="bg-against p-4 text-right text-white">
+            <p className="text-[11px] font-bold tracking-wider uppercase opacity-85">Against</p>
+            <p className="mt-0.5 text-4xl font-black tabular-nums">{fmt(unit.votesAgainst)}</p>
+          </div>
+        </div>
+        <div className="px-4 pt-3 pb-3.5">
+          <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-muted">
+            {total > 0 && (
+              <>
+                <div className="bg-for" style={{ width: `${(f / total) * 100}%` }} />
+                <div className="flex-1 bg-against" />
+              </>
+            )}
+          </div>
+          <p className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>{share != null ? <><b className="text-foreground">{share}%</b> for us</> : "No count yet"}</span>
+            <span>{unit.isFinal ? "✅ Final sent · " : ""}{unit.lastReportAt ? `Updated ${time(unit.lastReportAt)}` : "Nothing sent yet"}</span>
+          </p>
+        </div>
+      </div>
+      <div className="mt-2.5 grid grid-cols-3 gap-2">
+        {([
+          ["Registered", unit.registered, ClipboardList],
+          ["Accredited", unit.accredited, Users],
+          ["Votes cast", unit.votesCast, Vote],
+        ] as const).map(([k, v, Icon]) => (
+          <div key={k} className="card flex flex-col items-center gap-1 p-3 text-center">
+            <Icon className="size-4 text-primary" />
+            <p className="text-xl font-bold tabular-nums">{fmt(v)}</p>
+            <p className="text-[10px] font-semibold tracking-wide text-muted-foreground uppercase">{k}</p>
           </div>
         ))}
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-for p-3 text-white">
-          <p className="text-xs font-semibold uppercase opacity-85">For Shanana</p>
-          <p className="text-3xl font-black tabular-nums">{fmt(unit.votesFor)}</p>
-        </div>
-        <div className="rounded-2xl bg-against p-3 text-white">
-          <p className="text-xs font-semibold uppercase opacity-85">Against</p>
-          <p className="text-3xl font-black tabular-nums">{fmt(unit.votesAgainst)}</p>
-        </div>
-      </div>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        {unit.isFinal ? "✅ Final result sent · " : ""}
-        {share != null ? `${share}% for us · ` : ""}
-        {unit.lastReportAt ? `Last update ${time(unit.lastReportAt)}` : "Nothing sent yet"}
-      </p>
     </section>
   );
 }

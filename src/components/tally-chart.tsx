@@ -1,3 +1,4 @@
+import { LineChart } from "lucide-react";
 import { fmt } from "@/lib/figures";
 
 type Point = { at: Date; votesFor: number | null; votesAgainst: number | null };

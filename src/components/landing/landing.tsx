@@ -4,12 +4,13 @@ import Link from "next/link";
 import { ApcFlag, ApcMark } from "@/components/apc-flag";
 import { Brand } from "@/components/brand";
 import { Countdown } from "@/components/countdown";
+import { CREDITS, PhotoCredit } from "@/components/photo-credit";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { cn } from "@/lib/utils";
-import campaignTeam from "../../../public/images/campaign-team.webp";
 import communityMeeting from "../../../public/images/community-meeting.webp";
 import diasporaTeam from "../../../public/images/diaspora-team.webp";
+import inecRegister from "../../../public/images/inec-register-check.webp";
 import mace from "../../../public/images/house-of-reps-mace.webp";
 import seal from "../../../public/images/house-of-reps-seal.webp";
 import market from "../../../public/images/oshodi-market.webp";
@@ -200,9 +201,13 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
                 <Image src={standing} alt="Hon. Shanana" fill sizes="(min-width:1024px) 360px, 60vw" className="object-cover" placeholder="blur" />
               </div>
               <div className="col-span-2 flex flex-col gap-3">
-                <div className="relative flex-1 overflow-hidden rounded-3xl">
-                  <Image src={campaignTeam} alt="Campaign team" fill sizes="240px" className="object-cover" placeholder="blur" />
-                </div>
+                <figure className="relative flex-1 overflow-hidden rounded-3xl">
+                  <Image src={inecRegister} alt="Voters checking their names on the INEC register pasted at a polling unit, 2023" fill sizes="240px" className="object-cover" placeholder="blur" />
+                  <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-8">
+                    <p className="text-xs font-semibold text-white">Step 1: the INEC register at the unit</p>
+                    <PhotoCredit {...CREDITS.inecRegister} className="mt-1" />
+                  </figcaption>
+                </figure>
                 <div className="rounded-3xl bg-gold-500 p-5 text-brand-950">
                   <p className="text-4xl font-black">16</p>
                   <p className="text-sm font-bold uppercase">January 2027</p>

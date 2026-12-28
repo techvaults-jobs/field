@@ -45,7 +45,12 @@ The look follows honshanana.com: deep APC green and gold, Outfit and Caveat font
 - `field.…/` signed out: the public **front page** (hero, countdown to election day, live coverage, what agents report, the day's timeline, gallery, volunteer call with per-ward needs). Signed in: the agent's reporting console, at the same address.
 - Sign-in and join pages share one split layout: photo and flag on one side, form on the other.
 
-Images are in `public/images`, taken from honshanana.com, resized to WebP with metadata stripped.
+Images are in `public/images`. Campaign photos come from honshanana.com, resized to WebP with metadata stripped. Two election-day photos are from Wikimedia Commons under CC BY-SA 4.0 and carry a visible credit where shown:
+
+- `polling-unit-2023.webp` (join page): "Area shot of polling units", 2023 general election, by Ibukun Emiola. https://commons.wikimedia.org/wiki/File:Area_shot_of_polling_units.jpg
+- `inec-register-check.webp` (front page): "Voters checking their names in INEC official list at Pantami, Gombe" by Iyusuf615. https://commons.wikimedia.org/wiki/File:Voters_Checking_their_names_in_INEC_official_list_at_Pantami,_Gombe.jpg
+
+Both are resized versions, shared under the same licence (https://creativecommons.org/licenses/by-sa/4.0/).
 
 ## Data
 

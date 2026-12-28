@@ -1,4 +1,7 @@
+import { Ban, ClipboardList, UserPlus, Users, Vote } from "lucide-react";
 import Link from "next/link";
+import { KpiTile } from "@/components/dashboard";
+import { Alert } from "@/components/ui/alert";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ShareBar } from "@/components/share-bar";
@@ -6,7 +9,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { TallyChart } from "@/components/tally-chart";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, unitStatus } from "@/lib/figures";
+import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, pct, unitStatus } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
 import { CorrectionForm } from "./correction-form";
 
@@ -36,39 +39,50 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href={`${base}/units?ward=${unit.wardId}`} className="text-sm text-primary hover:underline">← {unit.ward.code} · {unit.ward.name}</Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-bold text-brand-900">PU {unit.code} — {unit.name}</h1>
-          <StatusBadge status={status} />
-          <span className="ml-auto"><AutoRefresh /></span>
-        </div>
-      </div>
+      <Link href={`${base}/units?ward=${unit.wardId}`} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">← {unit.ward.code} · {unit.ward.name}</Link>
 
-      {flags.length > 0 && (
-        <div className="rounded-xl border border-danger/20 bg-danger-soft p-4 text-sm text-danger">
-          <p className="font-semibold">Figures don&apos;t add up</p>
-          <ul className="ml-4 list-disc">{flags.map((f) => <li key={f}>{f}</li>)}</ul>
-        </div>
-      )}
-
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {FIGURE_KEYS.map((k) => (
-          <div key={k} className="card p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase">
-              {k === "votesFor" && <i className="size-2.5 rounded-sm bg-for" />}
-              {k === "votesAgainst" && <i className="size-2.5 rounded-sm bg-against" />}
-              {FIGURE_LABELS[k]}
-            </p>
-            <p className="mt-1 text-2xl font-bold tabular-nums">{fmt(unit[k])}</p>
-            {k === "registered" && unit.registered2023 != null && <p className="text-xs text-muted-foreground">2023: {fmt(unit.registered2023)}</p>}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-brand-900 p-5 text-white shadow-[0_24px_60px_-30px_rgb(0_56_36/0.8)] sm:p-7">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(241_196_15/0.2),transparent_50%)]" />
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-gold-500 px-2 py-0.5 text-xs font-black text-brand-950">{unit.ward.code}/{unit.code}</span>
+              <StatusBadge status={status} />
+            </div>
+            <h1 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">{unit.name}</h1>
+            <p className="mt-1 text-sm text-white/70">{unit.ward.name} ward · {active.length ? `Agent: ${active.map((a) => a.name).join(", ")}` : "No agent yet"}</p>
+            <div className="mt-3 [&_span]:text-white/70"><AutoRefresh /></div>
           </div>
-        ))}
+          <div className="grid grid-cols-2 gap-3 sm:min-w-80">
+            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-[#22a865]" /> For</p>
+              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(unit.votesFor)}</p>
+            </div>
+            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against</p>
+              <p className="mt-1 text-3xl font-black tabular-nums">{fmt(unit.votesAgainst)}</p>
+            </div>
+            <p className="col-span-2 text-center text-xs text-white/70">
+              {(unit.votesFor ?? 0) + (unit.votesAgainst ?? 0) ? `${pct(unit.votesFor ?? 0, (unit.votesFor ?? 0) + (unit.votesAgainst ?? 0))}% for us` : "No count yet"}
+              {unit.lastReportAt && ` · last update ${unit.lastReportAt.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" })}`}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {flags.length > 0 && <Alert tone="danger"><b>Figures don&apos;t add up:</b> {flags.join(" · ")}</Alert>}
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <KpiTile icon={ClipboardList} label="Registered" value={fmt(unit.registered)} sub={unit.registered2023 != null ? `2023 register: ${fmt(unit.registered2023)}` : "INEC register at the unit"} />
+        <KpiTile icon={Users} label="Accredited" value={fmt(unit.accredited)} sub={unit.registered && unit.accredited != null ? `${pct(unit.accredited, unit.registered)}% turnout` : undefined} progress={unit.registered && unit.accredited != null ? pct(unit.accredited, unit.registered) : undefined} tone="gold" />
+        <KpiTile icon={Vote} label="Votes cast" value={fmt(unit.votesCast)} sub={unit.accredited && unit.votesCast != null ? `${pct(unit.votesCast, unit.accredited)}% of accredited` : undefined} />
+        <KpiTile icon={Ban} label="Rejected" value={fmt(unit.rejected)} sub="void ballots" tone="warning" />
       </section>
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         <section className="card p-5">
-          <h2 className="mb-3 font-semibold">Running count</h2>
+          <h2 className="font-semibold">Running count</h2>
+          <p className="mb-3 text-sm text-muted-foreground">Each dot is a report from the agent. Hover for the time and number.</p>
           <TallyChart points={unit.reports.map((r) => ({ at: r.capturedAt, votesFor: r.votesFor, votesAgainst: r.votesAgainst }))} />
           <div className="mt-4"><ShareBar forV={unit.votesFor ?? 0} against={unit.votesAgainst ?? 0} /></div>
         </section>
@@ -89,7 +103,17 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted-foreground">No agent yet. <Link href={`${base}/recruits`} className="text-primary underline">Check recruits</Link> or <Link href={`${base}/agents`} className="text-primary underline">add one</Link>.</p>
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 px-4 py-8 text-center">
+              <UserPlus className="size-8 text-muted-foreground/60" />
+              <div>
+                <p className="font-medium">No agent at this unit yet</p>
+                <p className="text-xs text-muted-foreground">Approve a volunteer or add someone you trust.</p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href={`${base}/recruits`} className="btn-ghost h-9 px-3 text-xs">Check recruits</Link>
+                <Link href={`${base}/agents`} className="btn-primary h-9 px-3 text-xs">Add agent</Link>
+              </div>
+            </div>
           )}
         </section>
       </div>

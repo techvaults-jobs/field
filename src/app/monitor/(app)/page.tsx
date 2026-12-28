@@ -1,184 +1,191 @@
-import { AlertTriangle, Camera } from "lucide-react";
+import { AlertTriangle, Ban, Camera, CheckCircle2, ClipboardList, MapPin, Radio, ShieldCheck, UserCheck, Users, Vote } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { ApcMark } from "@/components/apc-flag";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { ShareBar } from "@/components/share-bar";
+import { ActivityChart, Avatar, KpiTile, ShareDonut, WardBoard } from "@/components/dashboard";
 import { StatusBadge } from "@/components/status-badge";
+import { Card, CardHeader } from "@/components/ui/card";
 import { prisma } from "@/lib/db";
 import { FIGURE_KEYS, FIGURE_LABELS, fmt, pct } from "@/lib/figures";
 import { getBase } from "@/lib/hosts";
-import { byWard, loadUnits, totals } from "@/lib/stats";
+import { activityBuckets, byWard, daysToElection, loadUnits, totals } from "@/lib/stats";
+import portrait from "../../../../public/images/shanana-portrait.webp";
 
 export const metadata = { title: "Overview" };
 
 const time = (d: Date) => d.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
 
-function Tile({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
-  const body = (
-    <div className="card h-full p-4">
-      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-foreground">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-  return href ? <Link href={href} className="block hover:opacity-90">{body}</Link> : body;
-}
-
 export default async function Overview() {
-  const [base, units, feed, photos] = await Promise.all([
+  const [base, units, feed, photos, buckets] = await Promise.all([
     getBase("monitor"),
     loadUnits(),
     prisma.report.findMany({
       orderBy: { createdAt: "desc" },
-      take: 12,
+      take: 10,
       include: { pollingUnit: { include: { ward: true } }, agent: { select: { name: true } }, admin: { select: { name: true } } },
     }),
     prisma.photo.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { pollingUnit: { include: { ward: true } } } }),
+    activityBuckets(),
   ]);
   const t = totals(units);
   const wards = byWard(units);
   const flagged = units.filter((u) => u.flags.length);
   const stale = units.filter((u) => u.status === "STALE");
   const tally = t.votesFor + t.votesAgainst;
+  const lead = t.votesFor - t.votesAgainst;
+  const days = daysToElection();
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold text-brand-900">Election day overview</h1>
-          <p className="text-sm text-muted-foreground">House of Representatives · Oshodi–Isolo Federal Constituency I · latest figure from each polling unit</p>
+      {/* Situation-room banner */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white shadow-[0_24px_60px_-30px_rgb(0_56_36/0.8)]">
+        <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(241_196_15/0.22),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgb(57_164_83/0.25),transparent_55%)]" />
+        <div className="absolute inset-y-0 right-0 -z-10 hidden w-72 opacity-25 xl:block">
+          <Image src={portrait} alt="" fill sizes="288px" className="object-cover object-top [mask-image:linear-gradient(to_left,black,transparent)]" />
         </div>
-        <AutoRefresh />
-      </div>
-
-      <section className="card grid gap-6 p-5 md:grid-cols-[1fr_1.4fr]">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.1fr_auto_1fr] lg:items-center">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-for" /> For Shanana (APC)</p>
-            <p className="text-4xl font-black tabular-nums text-foreground">{fmt(t.votesFor)}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold backdrop-blur">
+                <ApcMark size={18} className="rounded-sm" /> Situation room
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gold-500/15 px-2.5 py-1 text-xs font-semibold text-gold-300">
+                <Radio className="size-3.5" /> {days > 0 ? `${days} day${days === 1 ? "" : "s"} to election day` : "Election day"}
+              </span>
+            </div>
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">Election day overview</h1>
+            <p className="mt-1 text-sm text-white/70">House of Representatives · Oshodi–Isolo Federal Constituency I. Latest figure from each polling unit.</p>
+            <div className="mt-4 [&_span]:text-white/70"><AutoRefresh /></div>
           </div>
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against (others)</p>
-            <p className="text-4xl font-black tabular-nums text-foreground">{fmt(t.votesAgainst)}</p>
+          <div className="mx-auto"><ShareDonut forV={t.votesFor} against={t.votesAgainst} /></div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-[#22a865]" /> For Shanana</p>
+              <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesFor)}</p>
+            </div>
+            <div className="rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-white/70 uppercase"><i className="size-2.5 rounded-sm bg-against" /> Against</p>
+              <p className="mt-1 text-3xl font-black tabular-nums sm:text-4xl">{fmt(t.votesAgainst)}</p>
+            </div>
+            <div className="col-span-2 flex items-center justify-between rounded-2xl bg-gold-500 px-4 py-3 text-brand-950">
+              <span className="text-xs font-bold tracking-wider uppercase">{tally ? (lead >= 0 ? "Our lead" : "Behind by") : "Lead"}</span>
+              <span className="text-2xl font-black tabular-nums">{tally ? `${lead >= 0 ? "+" : "−"}${fmt(Math.abs(lead))}` : "—"}</span>
+              <span className="text-xs font-semibold">{t.reporting} units in</span>
+            </div>
           </div>
-          <p className="col-span-2 text-sm text-muted-foreground">
-            {tally ? (
-              <>Lead: <b className="text-foreground">{t.votesFor >= t.votesAgainst ? "+" : "−"}{fmt(Math.abs(t.votesFor - t.votesAgainst))}</b> from {t.reporting} reporting units</>
-            ) : (
-              "No counts yet."
-            )}
-          </p>
-        </div>
-        <div className="flex flex-col justify-center">
-          <ShareBar forV={t.votesFor} against={t.votesAgainst} height="h-5" />
-          <p className="mt-3 text-xs text-muted-foreground">Running counts change through the day. Only units marked final ({t.final}) have result-sheet figures.</p>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-        <Tile label="Units reporting" value={`${t.reporting}/${t.units}`} sub={`${pct(t.reporting, t.units)}% coverage`} href={`${base}/units?status=REPORTING`} />
-        <Tile label="Final results" value={fmt(t.final)} sub={`${pct(t.final, t.units)}% of units`} href={`${base}/units?status=FINAL`} />
-        <Tile label="Units with agent" value={fmt(t.withAgent)} sub={`${t.units - t.withAgent} need one`} href={`${base}/units?status=NO_AGENT`} />
-        <Tile label="Flags" value={fmt(t.flagged)} sub="figures that don't add up" href={`${base}/units?status=FLAGGED`} />
-        <Tile label="Registered" value={fmt(t.registered)} sub="INEC, reported units" />
-        <Tile label="Accredited" value={fmt(t.accredited)} sub={t.turnoutReg ? `${pct(t.turnoutAcc, t.turnoutReg)}% turnout` : undefined} />
-        <Tile label="Votes cast" value={fmt(t.votesCast)} />
-        <Tile label="Rejected" value={fmt(t.rejected)} />
+      {/* Coverage */}
+      <section className="motion-rise grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile icon={MapPin} label="Units reporting" value={`${t.reporting}/${t.units}`} sub={`${pct(t.reporting, t.units)}% of polling units`} progress={pct(t.reporting, t.units)} href={`${base}/units?status=REPORTING`} />
+        <KpiTile icon={UserCheck} label="Units with agent" value={fmt(t.withAgent)} sub={`${t.units - t.withAgent} still need one`} progress={pct(t.withAgent, t.units)} tone="gold" href={`${base}/units?status=NO_AGENT`} />
+        <KpiTile icon={CheckCircle2} label="Final results" value={fmt(t.final)} sub="from signed EC8A sheets" progress={pct(t.final, t.units)} href={`${base}/units?status=FINAL`} />
+        <KpiTile icon={AlertTriangle} label="Flags" value={fmt(t.flagged)} sub="figures that don't add up" tone={t.flagged ? "danger" : "warning"} href={`${base}/units?status=FLAGGED`} />
       </section>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <section className="card overflow-hidden">
-          <h2 className="border-b border-border px-5 py-3 font-semibold">By ward</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/60 text-left text-xs text-muted-foreground uppercase">
-                <tr>
-                  <th className="px-4 py-2">Ward</th>
-                  <th className="px-3 py-2 text-right">Reporting</th>
-                  <th className="px-3 py-2 text-right">Accredited</th>
-                  <th className="px-3 py-2 text-right">For</th>
-                  <th className="px-3 py-2 text-right">Against</th>
-                  <th className="w-40 px-4 py-2">Share</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {wards.map((w) => (
-                  <tr key={w.wardId} className="hover:bg-muted/60">
-                    <td className="px-4 py-2.5">
-                      <Link href={`${base}/units?ward=${w.wardId}`} className="font-medium text-primary hover:underline">{w.code} · {w.name}</Link>
-                      <p className="text-xs text-muted-foreground">{w.t.withAgent}/{w.t.units} with agent{w.t.flagged ? ` · ${w.t.flagged} flagged` : ""}</p>
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{w.t.reporting}/{w.t.units}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{fmt(w.t.accredited)}</td>
-                    <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{fmt(w.t.votesFor)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{fmt(w.t.votesAgainst)}</td>
-                    <td className="px-4 py-2.5"><ShareBar forV={w.t.votesFor} against={w.t.votesAgainst} height="h-2.5" labels={false} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+      {/* Turnout */}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <KpiTile icon={ClipboardList} label="Registered" value={fmt(t.registered)} sub="INEC register, reporting units" />
+        <KpiTile icon={Users} label="Accredited" value={fmt(t.accredited)} sub={t.turnoutReg ? `${pct(t.turnoutAcc, t.turnoutReg)}% turnout` : "turnout shows once units report"} progress={t.turnoutReg ? pct(t.turnoutAcc, t.turnoutReg) : undefined} tone="gold" />
+        <KpiTile icon={Vote} label="Votes cast" value={fmt(t.votesCast)} sub={t.accredited ? `${pct(t.votesCast, t.accredited)}% of accredited` : undefined} />
+        <KpiTile icon={Ban} label="Rejected" value={fmt(t.rejected)} sub="void ballots" tone="warning" />
+      </section>
 
-        <section className="card">
-          <h2 className="flex items-center gap-2 border-b border-border px-5 py-3 font-semibold"><AlertTriangle className="size-4 text-warning" /> Needs attention</h2>
-          <ul className="max-h-96 divide-y divide-border overflow-y-auto text-sm">
-            {flagged.map((u) => (
-              <li key={u.id} className="px-5 py-2.5">
-                <Link href={`${base}/units/${u.id}`} className="font-medium text-primary hover:underline">{u.ward.code}/{u.code} {u.name}</Link>
-                <p className="text-xs text-danger">⚠ {u.flags.join(" · ")}</p>
-              </li>
-            ))}
-            {stale.slice(0, 15).map((u) => (
-              <li key={u.id} className="flex items-center justify-between gap-2 px-5 py-2.5">
-                <Link href={`${base}/units/${u.id}`} className="truncate text-brand-800 hover:underline">{u.ward.code}/{u.code} {u.name}</Link>
-                <StatusBadge status="STALE" />
-              </li>
-            ))}
-            {!flagged.length && !stale.length && <li className="px-5 py-6 text-center text-muted-foreground">Nothing needs attention.</li>}
-          </ul>
-        </section>
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+        <Card className="overflow-hidden">
+          <CardHeader title="Wards" description="Ranked by votes counted. Bars show the split for and against." action={<Link href={`${base}/units`} className="text-sm font-medium text-primary hover:underline">All units</Link>} />
+          <WardBoard wards={wards} base={base} />
+        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader title="Reports coming in" description="Per 30 minutes, last 12 hours" />
+            <div className="p-4"><ActivityChart buckets={buckets} /></div>
+          </Card>
+          <Card>
+            <CardHeader title={<span className="inline-flex items-center gap-2"><ShieldCheck className="size-4 text-warning" /> Needs attention</span>} description={flagged.length + stale.length ? `${flagged.length} flagged · ${stale.length} quiet for 30+ min` : undefined} />
+            <ul className="max-h-72 divide-y divide-border overflow-y-auto text-sm">
+              {flagged.map((u) => (
+                <li key={u.id} className="flex gap-3 px-5 py-3">
+                  <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-danger-soft text-danger"><AlertTriangle className="size-4" /></span>
+                  <div className="min-w-0">
+                    <Link href={`${base}/units/${u.id}`} className="font-medium text-foreground hover:text-primary">{u.ward.code}/{u.code} {u.name}</Link>
+                    <p className="text-xs text-danger">{u.flags.join(" · ")}</p>
+                  </div>
+                </li>
+              ))}
+              {stale.slice(0, 15).map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-2 px-5 py-3">
+                  <Link href={`${base}/units/${u.id}`} className="truncate text-foreground hover:text-primary">{u.ward.code}/{u.code} {u.name}</Link>
+                  <StatusBadge status="STALE" />
+                </li>
+              ))}
+              {!flagged.length && !stale.length && (
+                <li className="flex flex-col items-center gap-2 px-5 py-8 text-center text-muted-foreground">
+                  <CheckCircle2 className="size-8 text-success" /> Nothing needs attention right now.
+                </li>
+              )}
+            </ul>
+          </Card>
+        </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <section className="card">
-          <h2 className="border-b border-border px-5 py-3 font-semibold">Latest updates</h2>
-          <ul className="divide-y divide-border text-sm">
-            {feed.map((r) => (
-              <li key={r.id} className="flex gap-3 px-5 py-2.5">
-                <span className="w-12 shrink-0 text-xs text-muted-foreground tabular-nums">{time(r.createdAt)}</span>
-                <div className="min-w-0">
-                  <Link href={`${base}/units/${r.pollingUnitId}`} className="font-medium text-primary hover:underline">
-                    {r.pollingUnit.ward.code}/{r.pollingUnit.code} {r.pollingUnit.name}
-                  </Link>
-                  {r.isFinal && <span className="ml-2 rounded bg-brand-800 px-1.5 text-[10px] font-bold text-white">FINAL</span>}
-                  <p className="text-xs text-muted-foreground">
-                    {FIGURE_KEYS.filter((k) => r[k] != null).map((k) => `${FIGURE_LABELS[k].split(" (")[0]}: ${fmt(r[k])}`).join(" · ")}
-                    {(r.admin || r.agent) && ` — ${r.admin ? `${r.admin.name} (office)` : r.agent?.name}`}
-                  </p>
-                </div>
-              </li>
-            ))}
-            {!feed.length && <li className="px-5 py-6 text-center text-muted-foreground">No reports yet.</li>}
-          </ul>
-        </section>
-        <section className="card">
-          <h2 className="flex items-center justify-between border-b border-border px-5 py-3 font-semibold">
-            <span className="flex items-center gap-2"><Camera className="size-4" /> I-Reports</span>
-            <Link href={`${base}/photos`} className="text-sm font-normal text-primary hover:underline">All</Link>
-          </h2>
-          <div className="grid grid-cols-3 gap-2 p-3">
+      <div className="grid gap-6 xl:grid-cols-[1.55fr_1fr]">
+        <Card>
+          <CardHeader title="Latest updates" description="Newest first" />
+          <ol className="divide-y divide-border">
+            {feed.map((r) => {
+              const who = r.admin ? `${r.admin.name} (office)` : (r.agent?.name ?? "Agent");
+              return (
+                <li key={r.id} className="flex gap-3 px-5 py-3">
+                  <Avatar name={r.admin?.name ?? r.agent?.name ?? "?"} className={r.admin ? "bg-gold-500 text-brand-950" : undefined} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <Link href={`${base}/units/${r.pollingUnitId}`} className="truncate font-semibold text-foreground hover:text-primary">
+                        {r.pollingUnit.ward.code}/{r.pollingUnit.code} {r.pollingUnit.name}
+                      </Link>
+                      <span className="text-xs text-muted-foreground tabular-nums">{time(r.createdAt)}</span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1.5">
+                      {r.isFinal && <span className="rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">FINAL</span>}
+                      {FIGURE_KEYS.filter((k) => r[k] != null).map((k) => (
+                        <span key={k} className="rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                          {FIGURE_LABELS[k].split(" (")[0].replace("Votes for Shanana", "For").replace("Votes against", "Against").replace(" voters", "")}{" "}
+                          <b className="text-foreground tabular-nums">{fmt(r[k])}</b>
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{who}</p>
+                  </div>
+                </li>
+              );
+            })}
+            {!feed.length && <li className="px-5 py-10 text-center text-muted-foreground">No reports yet. They appear here the moment agents send them.</li>}
+          </ol>
+        </Card>
+        <Card>
+          <CardHeader
+            title={<span className="inline-flex items-center gap-2"><Camera className="size-4 text-primary" /> I-Reports</span>}
+            action={<Link href={`${base}/photos`} className="text-sm font-medium text-primary hover:underline">View all</Link>}
+          />
+          <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3">
             {photos.map((p) => (
-              <Link key={p.id} href={`${base}/units/${p.pollingUnitId}`} className="group relative block">
+              <Link key={p.id} href={`${base}/units/${p.pollingUnitId}`} className="group relative block overflow-hidden rounded-xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/api/photos/${p.id}`} alt={p.comment ?? ""} loading="lazy" className="aspect-square w-full rounded-lg object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate rounded-b-lg bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
-                  {p.kind === "INCIDENT" ? "⚠ " : ""}{p.pollingUnit.ward.code}/{p.pollingUnit.code}
+                <img src={`/api/photos/${p.id}`} alt={p.comment ?? ""} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2 pt-6 pb-1.5 text-[11px] font-semibold text-white">
+                  {p.kind === "INCIDENT" ? "⚠ " : ""}{p.pollingUnit.ward.code}/{p.pollingUnit.code} · {time(p.createdAt)}
                 </span>
               </Link>
             ))}
-            {!photos.length && <p className="col-span-3 py-6 text-center text-sm text-muted-foreground">No pictures yet.</p>}
+            {!photos.length && (
+              <div className="col-span-full flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
+                <Camera className="size-8 opacity-40" /> Pictures from agents appear here.
+              </div>
+            )}
           </div>
-        </section>
+        </Card>
       </div>
     </div>
   );
