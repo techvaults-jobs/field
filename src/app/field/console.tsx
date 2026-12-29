@@ -6,19 +6,15 @@ import {
   Bell,
   ShieldAlert,
   Camera,
-  Check,
   CheckCircle2,
-  ClipboardList,
   Clock,
   CloudOff,
   FileCheck2,
-  History,
   ImagePlus,
   Minus,
   Plus,
   Send,
   Trophy,
-  Users,
   Vote,
   Wifi,
   WifiOff,
@@ -29,14 +25,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InstallApp } from "@/components/install-app";
 import { alertSound, PushToggle, useLiveStream } from "@/components/live";
-import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, type Figures } from "@/lib/figures";
+import { fmt, type Figures } from "@/lib/figures";
 import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
 import { cn } from "@/lib/utils";
 import { markAnnouncementsRead, replyAsAgent, submitConcern, submitPhoto, submitReport, type ConcernInput, type ReportInput } from "./actions";
 import { ConcernForm, ContactList, InboxPanel, MyConcerns, QuickActions, UrgentOverlay, type ConcernItem, type Contact, type InboxItem } from "./messages";
 
 type Unit = Figures & { isFinal: boolean; lastReportAt: string | null };
-type Entry = Figures & { id: string; at: string; by: string; isFinal: boolean; note: string | null };
 type PhotoItem = { id: string; kind: string; comment: string | null; at: string };
 
 const OUTBOX = "fm_outbox";
@@ -60,7 +55,6 @@ function writeOutbox<T = ReportInput>(items: T[], key = OUTBOX) {
 }
 
 const toNum = (s: string) => (s.trim() === "" ? null : Number(s));
-const validNum = (n: number | null) => n == null || (Number.isInteger(n) && n >= 0 && n <= 100_000);
 
 /** Current time, refreshed every 30 s (null until mounted, so render stays pure). */
 function useNow() {
@@ -100,17 +94,17 @@ function ago(iso: string | null, now: number | null) {
   return min < 1 ? "Sent just now" : min < 60 ? `Sent ${min} min ago` : `Sent at ${time(iso)}`;
 }
 
-type Tab = "count" | "turnout" | "photo" | "final" | "history" | "inbox" | "concern";
+type Tab = "count" | "photo" | "inbox" | "concern";
 type SendFn = (f: Partial<Figures>, extra?: { isFinal?: boolean; note?: string | null }) => Promise<boolean>;
 
-type Props = { unit: Unit; history: Entry[]; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[]; pushKey: string | null };
+type Props = { unit: Unit; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[]; pushKey: string | null };
 
-export function FieldConsole({ unit, history, photos, inbox, concerns, contacts, pushKey }: Props) {
+export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey }: Props) {
   const router = useRouter();
   const now = useNow();
   const online = useOnline();
   const [acked, setAcked] = useState<string[]>([]);
-  const [tab, setTab] = useState<Tab>(unit.registered == null ? "turnout" : unit.isFinal ? "photo" : "count");
+  const [tab, setTab] = useState<Tab>(unit.isFinal ? "photo" : "count");
   const [queued, setQueued] = useState({ reports: 0, photos: 0 });
   const [photoKind, setPhotoKind] = useState("GENERAL");
   const flushing = useRef(false);
@@ -315,10 +309,7 @@ export function FieldConsole({ unit, history, photos, inbox, concerns, contacts,
 
       <div ref={panel} className="scroll-mt-2 px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {tab === "count" && <LiveCount key={`${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
-        {tab === "turnout" && <Turnout unit={unit} send={send} />}
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
-        {tab === "final" && <FinalResult unit={unit} send={send} goToSheet={() => go("photo", "RESULT_SHEET")} />}
-        {tab === "history" && <HistoryList history={history} />}
         {tab === "inbox" && (
           <div className="space-y-3">
             <PanelTitle Icon={Bell} title="Messages" body="Instructions and updates from the situation room. New ones arrive instantly." />
@@ -335,7 +326,7 @@ export function FieldConsole({ unit, history, photos, inbox, concerns, contacts,
         )}
       </div>
 
-      <TabBar tab={tab} setTab={(t) => go(t)} finalDone={unit.isFinal} />
+      <TabBar tab={tab} setTab={(t) => go(t)} />
     </div>
   );
 }
@@ -347,7 +338,6 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
   const total = f + a;
   const share = total ? Math.round((f / total) * 1000) / 10 : null;
   const lead = f - a;
-  const turnout = unit.registered && unit.accredited != null ? Math.round((unit.accredited / unit.registered) * 1000) / 10 : null;
   const status = unit.isFinal
     ? { label: "Final", cls: "bg-gold-500 text-brand-950", Icon: CheckCircle2 }
     : unit.lastReportAt
@@ -406,19 +396,6 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
           </div>
         </div>
 
-        <dl className="grid grid-cols-3 divide-x divide-border border-t border-border bg-muted/40">
-          {([
-            ["Registered", unit.registered, null],
-            ["Accredited", unit.accredited, turnout != null ? `${turnout}% turnout` : null],
-            ["Votes cast", unit.votesCast, unit.rejected != null ? `${fmt(unit.rejected)} rejected` : null],
-          ] as const).map(([k, v, sub]) => (
-            <div key={k} className="px-2 py-3 text-center">
-              <dt className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">{k}</dt>
-              <dd className="mt-0.5 text-lg font-bold tabular-nums">{fmt(v)}</dd>
-              {sub && <dd className="text-[10px] text-muted-foreground">{sub}</dd>}
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   );
@@ -428,29 +405,19 @@ function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | nul
 
 function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null; hasSheet: boolean; go: (t: Tab, kind?: string) => void }) {
   const counted = unit.votesFor != null || unit.votesAgainst != null;
-  const steps = [
-    { label: "Register", done: unit.registered != null },
-    { label: "Accredited", done: unit.accredited != null },
-    { label: "Count", done: counted },
-    { label: "Final", done: unit.isFinal },
-  ];
   const quietMin = unit.lastReportAt && now != null ? Math.round((now - new Date(unit.lastReportAt).getTime()) / 60_000) : 0;
 
   let s: { tone: "gold" | "green" | "warn"; Icon: LucideIcon; title: string; body: string; cta: string; to: Tab; kind?: string };
-  if (unit.registered == null)
-    s = { tone: "gold", Icon: ClipboardList, title: "Start here: registered voters", body: "Copy the number of registered voters from the INEC register pasted at your polling unit.", cta: "Enter registered voters", to: "turnout" };
-  else if (unit.accredited == null)
-    s = { tone: "gold", Icon: Users, title: "Next: accredited voters", body: "Send how many people BVAS has accredited so far. Update it as the number grows.", cta: "Enter accredited voters", to: "turnout" };
-  else if (unit.isFinal && !hasSheet)
+  if (unit.isFinal && !hasSheet)
     s = { tone: "gold", Icon: Camera, title: "Last step: picture of the result sheet", body: "Take a clear, straight picture of the signed result sheet (EC8A).", cta: "Take the picture", to: "photo", kind: "RESULT_SHEET" };
   else if (unit.isFinal)
-    s = { tone: "green", Icon: CheckCircle2, title: "All done. Well done!", body: "Your final result and result sheet are with the situation room. Send an I-Report if anything else happens.", cta: "Send an I-Report", to: "photo" };
+    s = { tone: "green", Icon: CheckCircle2, title: "All done. Well done!", body: "Your final count and result sheet are with the situation room. Send an I-Report if anything else happens.", cta: "Send an I-Report", to: "photo" };
   else if (!counted)
-    s = { tone: "gold", Icon: Vote, title: "Next: send the first count", body: "When counting starts, send the votes for Shanana and against. Then update every 5–10 minutes.", cta: "Open live count", to: "count" };
+    s = { tone: "gold", Icon: Vote, title: "Start here: send the count", body: "When counting starts, send the votes for Shanana and against. Then update every 5–10 minutes.", cta: "Open the count", to: "count" };
   else if (quietMin >= UPDATE_EVERY_MIN)
     s = { tone: "warn", Icon: AlertTriangle, title: `Time for an update: ${quietMin} min since your last send`, body: "Send the total so far, even if nothing has changed.", cta: "Update the count", to: "count" };
   else
-    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the running total every 5–10 minutes. When counting ends, send the final result.", cta: "Send final result", to: "final" };
+    s = { tone: "green", Icon: Vote, title: "Counting: keep it coming", body: "Send the total every 5–10 minutes. When counting ends, tick “final count” and send.", cta: "Update the count", to: "count" };
 
   const tones = {
     gold: { box: "border-gold-500/50 bg-gold-100/70", chip: "bg-gold-500 text-brand-950", btn: "btn-primary" },
@@ -460,17 +427,6 @@ function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null;
 
   return (
     <section className={cn("rounded-2xl border p-4", tones.box)} aria-label="Your next step">
-      <ol className="mb-3.5 grid grid-cols-4 gap-1.5" aria-label="Progress today">
-        {steps.map((st, i) => (
-          <li key={st.label}>
-            <div className={cn("h-1.5 rounded-full", st.done ? "bg-for" : "bg-foreground/10")} />
-            <p className={cn("mt-1.5 flex items-center gap-1 text-[10px] font-semibold", st.done ? "text-for" : "text-muted-foreground")}>
-              {st.done ? <Check className="size-3" /> : <span className="tabular-nums">{i + 1}.</span>}
-              {st.label}
-            </p>
-          </li>
-        ))}
-      </ol>
       <div className="flex gap-3">
         <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", tones.chip)}><s.Icon className="size-5" /></span>
         <div className="min-w-0">
@@ -487,17 +443,14 @@ function NextStep({ unit, now, hasSheet, go }: { unit: Unit; now: number | null;
 
 /* ---------- Bottom navigation ---------- */
 
-function TabBar({ tab, setTab, finalDone }: { tab: Tab; setTab: (t: Tab) => void; finalDone: boolean }) {
+function TabBar({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const tabs: { id: Tab; label: string; Icon: LucideIcon }[] = [
     { id: "count", label: "Count", Icon: Vote },
-    { id: "turnout", label: "Turnout", Icon: Users },
     { id: "photo", label: "I-Report", Icon: Camera },
-    { id: "final", label: "Final", Icon: FileCheck2 },
-    { id: "history", label: "History", Icon: History },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-lg border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgb(15_23_42/0.15)] backdrop-blur" aria-label="Sections">
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-2">
         {tabs.map(({ id, label, Icon }) => {
           const active = tab === id;
           return (
@@ -507,7 +460,6 @@ function TabBar({ tab, setTab, finalDone }: { tab: Tab; setTab: (t: Tab) => void
                 <Icon className="size-5" />
               </span>
               {label}
-              {id === "final" && finalDone && <span className="absolute top-2 right-[22%] size-2 rounded-full bg-for ring-2 ring-card" />}
             </button>
           );
         })}
@@ -578,6 +530,7 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
   const [forV, setFor] = useState(String(prevFor));
   const [against, setAgainst] = useState(String(prevAgainst));
   const [busy, setBusy] = useState(false);
+  const [final, setFinal] = useState(false);
   const f = toNum(forV) ?? 0, a = toNum(against) ?? 0;
   const changed = f !== prevFor || a !== prevAgainst;
   const fresh = unit.votesFor == null && unit.votesAgainst == null;
@@ -586,7 +539,8 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
     const drops = [f < prevFor && "For", a < prevAgainst && "Against"].filter(Boolean);
     if (drops.length && !confirm(`${drops.join(" and ")} is lower than what you sent before. Counts normally only go up. Send anyway?`)) return;
     setBusy(true);
-    await send({ votesFor: f, votesAgainst: a });
+    if (final && !confirm(`Send ${fmt(f)} for and ${fmt(a)} against as the FINAL count from the result sheet?`)) return setBusy(false);
+    await send({ votesFor: f, votesAgainst: a }, final ? { isFinal: true } : {});
     setBusy(false);
   }
 
@@ -595,168 +549,21 @@ function LiveCount({ unit, send }: { unit: Unit; send: SendFn }) {
       <PanelTitle Icon={Vote} title="Live count" body={<>Send the <b>total so far</b> every 5–10 minutes, not just the new votes.</>} />
       <Stepper label="For Shanana (APC)" value={forV} onChange={setFor} tone="for" previous={prevFor} />
       <Stepper label="Against (all others)" value={against} onChange={setAgainst} tone="against" previous={prevAgainst} />
+      {unit.isFinal ? (
+        <div className="flex gap-3 rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-for" />
+          <p><b>Final count sent.</b> Send again only to correct a mistake.</p>
+        </div>
+      ) : (
+        <label className="flex items-start gap-3 rounded-2xl border-2 border-border bg-card p-4 text-sm font-medium has-[:checked]:border-for has-[:checked]:bg-brand-50">
+          <input type="checkbox" checked={final} onChange={(e) => setFinal(e.target.checked)} className="mt-0.5 size-5 accent-[#0f8a4f]" />
+          <span>Counting has finished. This is the <b>final count</b> from the result sheet.</span>
+        </label>
+      )}
       <SendBar>
         <button onClick={submit} disabled={busy} className={cn("btn-gold shadow-[0_10px_24px_-10px_rgb(241_196_15/0.9)]", SEND)}>
           <Send className="size-5" />
-          {busy ? "Sending…" : changed || fresh ? `Send count · ${fmt(f)} vs ${fmt(a)}` : "No change · send again"}
-        </button>
-      </SendBar>
-    </div>
-  );
-}
-
-/* ---------- Turnout ---------- */
-
-function NumberCard({ name, n, label, hint, current, value, onChange, Icon }: { name: string; n: number; label: string; hint: string; current: number | null; value: string; onChange: (v: string) => void; Icon: LucideIcon }) {
-  return (
-    <div className={cn("card p-4", current != null && "border-for/25")}>
-      <div className="flex items-start gap-3">
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl", current != null ? "bg-for text-white" : "bg-primary-soft text-primary")}>
-          {current != null ? <Check className="size-4" /> : <Icon className="size-4" />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <label htmlFor={name} className="font-bold text-foreground">{n}. {label}</label>
-          <p className="text-xs text-muted-foreground">{hint}</p>
-        </div>
-        {current != null && (
-          <div className="text-right">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase">Sent</p>
-            <p className="font-bold tabular-nums">{fmt(current)}</p>
-          </div>
-        )}
-      </div>
-      <input id={name} value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder={current != null ? "New number (optional)" : "Enter number"} className="field-input mt-3 h-14 text-2xl" />
-    </div>
-  );
-}
-
-function Turnout({ unit, send }: { unit: Unit; send: SendFn }) {
-  const [v, setV] = useState({ registered: "", accredited: "", votesCast: "" });
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof v) => (s: string) => setV((p) => ({ ...p, [k]: s }));
-  const figures = { registered: toNum(v.registered), accredited: toNum(v.accredited), votesCast: toNum(v.votesCast) };
-  const filled = Object.fromEntries(Object.entries(figures).filter(([, x]) => x != null));
-  const merged = { ...unit, ...filled };
-  const warn = anomalies(merged);
-  const turnout = merged.registered && merged.accredited != null ? Math.round((merged.accredited / merged.registered) * 1000) / 10 : null;
-
-  async function submit() {
-    if (!Object.keys(filled).length) return;
-    setBusy(true);
-    if (await send(filled)) setV({ registered: "", accredited: "", votesCast: "" });
-    setBusy(false);
-  }
-
-  return (
-    <div className="space-y-3">
-      <PanelTitle Icon={Users} title="Turnout" body="Fill in only what you have now. You can update any number later; the latest one counts." />
-      <NumberCard name="registered" n={1} Icon={ClipboardList} label="Registered voters" hint="From the INEC register pasted at the unit." current={unit.registered} value={v.registered} onChange={set("registered")} />
-      <NumberCard name="accredited" n={2} Icon={Users} label="Accredited voters" hint="Accredited on BVAS so far. Update as it grows." current={unit.accredited} value={v.accredited} onChange={set("accredited")} />
-      <NumberCard name="votesCast" n={3} Icon={Vote} label="Total votes cast" hint="Everyone who has voted, all parties." current={unit.votesCast} value={v.votesCast} onChange={set("votesCast")} />
-      {turnout != null && (
-        <div className="card flex items-center gap-3 p-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-muted-foreground uppercase">Turnout</p>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-gold-500" style={{ width: `${Math.min(100, turnout)}%` }} /></div>
-          </div>
-          <p className="text-2xl font-black tabular-nums">{turnout}%</p>
-        </div>
-      )}
-      {warn.length > 0 && <Warnings items={warn} />}
-      <SendBar>
-        <button onClick={submit} disabled={busy || !Object.keys(filled).length} className={cn("btn-gold", SEND)}>
-          <Send className="size-5" /> {busy ? "Sending…" : Object.keys(filled).length ? `Send ${Object.keys(filled).length} number${Object.keys(filled).length > 1 ? "s" : ""}` : "Type a number to send"}
-        </button>
-      </SendBar>
-    </div>
-  );
-}
-
-function Warnings({ items }: { items: string[] }) {
-  return (
-    <div className="flex gap-3 rounded-2xl border border-warning/25 bg-warning-soft p-3.5 text-sm text-warning">
-      <AlertTriangle className="mt-0.5 size-5 shrink-0" />
-      <div>
-        <p className="font-bold">Please double-check</p>
-        <ul className="mt-0.5 ml-4 list-disc">{items.map((w) => <li key={w}>{w}</li>)}</ul>
-        <p className="mt-1 text-xs">You can still send if these are the real numbers.</p>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Final result ---------- */
-
-function FinalResult({ unit, send, goToSheet }: { unit: Unit; send: SendFn; goToSheet: () => void }) {
-  const init = Object.fromEntries(FIGURE_KEYS.map((k) => [k, unit[k] != null ? String(unit[k]) : ""])) as Record<keyof Figures, string>;
-  const [v, setV] = useState(init);
-  const [note, setNote] = useState("");
-  const [confirmed, setConfirmed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const figures = Object.fromEntries(FIGURE_KEYS.map((k) => [k, toNum(v[k])])) as Figures;
-  const warn = anomalies(figures);
-  const missing = (["registered", "accredited", "votesCast", "votesFor", "votesAgainst"] as const).filter((k) => figures[k] == null);
-  const invalid = FIGURE_KEYS.some((k) => !validNum(figures[k]));
-  const sum = (figures.votesFor ?? 0) + (figures.votesAgainst ?? 0) + (figures.rejected ?? 0);
-  const adds = figures.votesCast != null && figures.votesFor != null && figures.votesAgainst != null ? sum === figures.votesCast : null;
-
-  async function submit() {
-    setBusy(true);
-    if (await send(figures, { isFinal: true, note: note.trim() || null })) setConfirmed(false);
-    setBusy(false);
-  }
-
-  const groups: { title: string; keys: (keyof Figures)[] }[] = [
-    { title: "Voters", keys: ["registered", "accredited"] },
-    { title: "Votes", keys: ["votesFor", "votesAgainst", "rejected", "votesCast"] },
-  ];
-
-  return (
-    <div className="space-y-3">
-      <PanelTitle Icon={FileCheck2} title="Final result" body={<>When counting ends, copy the figures from the <b>official result sheet (EC8A)</b>.</>} />
-      {unit.isFinal && (
-        <div className="flex gap-3 rounded-2xl border border-for/25 bg-brand-50 p-3.5 text-sm text-brand-800">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-for" />
-          <p><b>Final result sent.</b> Send again only to correct a mistake.</p>
-        </div>
-      )}
-      {groups.map((g) => (
-        <div key={g.title} className="card divide-y divide-border">
-          <p className="px-4 py-2.5 text-xs font-bold tracking-wider text-muted-foreground uppercase">{g.title}</p>
-          {g.keys.map((k) => (
-            <div key={k} className="flex items-center gap-3 px-4 py-2.5">
-              <label htmlFor={`final-${k}`} className="min-w-0 flex-1 text-sm font-semibold">
-                {k === "votesFor" && <i className="mr-1.5 inline-block size-2.5 rounded-sm bg-for" />}
-                {k === "votesAgainst" && <i className="mr-1.5 inline-block size-2.5 rounded-sm bg-against" />}
-                {FIGURE_LABELS[k]}
-              </label>
-              <input id={`final-${k}`} value={v[k]} onChange={(e) => setV((p) => ({ ...p, [k]: e.target.value.replace(/\D/g, "") }))} inputMode="numeric" placeholder="0" className="h-12 w-28 rounded-xl border-2 border-input bg-card px-3 text-right text-xl font-bold tabular-nums outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15" />
-            </div>
-          ))}
-        </div>
-      ))}
-      {adds != null && (
-        <div className={cn("flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold", adds ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}>
-          {adds ? <CheckCircle2 className="size-5" /> : <AlertTriangle className="size-5" />}
-          For + against + rejected = {fmt(sum)} {adds ? "matches" : "does not match"} votes cast ({fmt(figures.votesCast)})
-        </div>
-      )}
-      {warn.length > 0 && <Warnings items={warn} />}
-      <div>
-        <label className="label" htmlFor="final-note">Comment (optional)</label>
-        <textarea id="final-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} placeholder="Anything the situation room should know" className="input" />
-      </div>
-      <label className="flex items-start gap-3 rounded-2xl border-2 border-border bg-card p-4 text-sm font-medium has-[:checked]:border-for has-[:checked]:bg-brand-50">
-        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-0.5 size-5 accent-[#0f8a4f]" />
-        These numbers match the official result sheet signed at my polling unit.
-      </label>
-      {missing.length > 0 && <p className="text-center text-xs text-muted-foreground">Still to fill: {missing.map((k) => FIGURE_LABELS[k]).join(", ")}</p>}
-      <button onClick={goToSheet} className="btn-ghost h-12 w-full rounded-2xl">
-        <Camera className="size-5" /> Take picture of the result sheet
-      </button>
-      <SendBar>
-        <button onClick={submit} disabled={busy || !confirmed || missing.length > 0 || invalid} className={cn("btn-primary", SEND)}>
-          <FileCheck2 className="size-5" /> {busy ? "Sending…" : !confirmed && !missing.length ? "Tick the box to send" : "Send final result"}
+          {busy ? "Sending…" : final ? `Send final count · ${fmt(f)} vs ${fmt(a)}` : changed || fresh ? `Send count · ${fmt(f)} vs ${fmt(a)}` : "No change · send again"}
         </button>
       </SendBar>
     </div>
@@ -905,95 +712,6 @@ function IReport({
           <Send className="size-5" /> {busy ? "Sending picture…" : file ? "Send I-Report" : "Take a picture first"}
         </button>
       </SendBar>
-    </div>
-  );
-}
-
-/* ---------- History ---------- */
-
-/** Running count over time: two series, so a legend plus end labels. */
-function CountChart({ history }: { history: Entry[] }) {
-  const pts = [...history]
-    .reverse()
-    .filter((h) => h.votesFor != null || h.votesAgainst != null)
-    .reduce<{ t: number; f: number; a: number }[]>((acc, h) => {
-      const last = acc[acc.length - 1];
-      acc.push({ t: new Date(h.at).getTime(), f: h.votesFor ?? last?.f ?? 0, a: h.votesAgainst ?? last?.a ?? 0 });
-      return acc;
-    }, []);
-  if (pts.length < 2) return null;
-  const W = 320, H = 150, L = 6, R = 44, T = 10, B = 20;
-  const t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
-  const max = Math.max(1, ...pts.map((p) => Math.max(p.f, p.a)));
-  const x = (t: number) => L + ((t - t0) / Math.max(1, t1 - t0)) * (W - L - R);
-  const y = (v: number) => T + (1 - v / max) * (H - T - B);
-  const line = (k: "f" | "a") => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
-  const end = pts[pts.length - 1];
-  const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-NG", TIME_FMT);
-  return (
-    <div className="card p-4">
-      <div className="flex items-center justify-between">
-        <p className="font-bold">Running count</p>
-        <div className="flex gap-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-for" /> For</span>
-          <span className="flex items-center gap-1.5"><i className="h-0.5 w-3 rounded bg-against" /> Against</span>
-        </div>
-      </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 w-full" role="img" aria-label={`Running count: for ${end.f}, against ${end.a}`}>
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} className="stroke-border" />
-        <path d={line("a")} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-against" />
-        <path d={line("f")} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-for" />
-        {pts.map((p, i) => (
-          <g key={i}>
-            <circle cx={x(p.t)} cy={y(p.f)} r="4" className="fill-for stroke-card" strokeWidth="2"><title>{`${hhmm(p.t)} · for ${p.f}, against ${p.a}`}</title></circle>
-            <circle cx={x(p.t)} cy={y(p.a)} r="4" className="fill-against stroke-card" strokeWidth="2"><title>{`${hhmm(p.t)} · for ${p.f}, against ${p.a}`}</title></circle>
-          </g>
-        ))}
-        <text x={W - R + 8} y={y(end.f) + 4} className="fill-foreground text-[11px] font-bold">{end.f}</text>
-        <text x={W - R + 8} y={y(end.a) + 4 + (Math.abs(y(end.f) - y(end.a)) < 12 ? 12 : 0)} className="fill-muted-foreground text-[11px] font-bold">{end.a}</text>
-        <text x={L} y={H - 4} className="fill-muted-foreground text-[10px]">{hhmm(t0)}</text>
-        <text x={W - R} y={H - 4} textAnchor="end" className="fill-muted-foreground text-[10px]">{hhmm(t1)}</text>
-      </svg>
-    </div>
-  );
-}
-
-function HistoryList({ history }: { history: Entry[] }) {
-  return (
-    <div className="space-y-3">
-      <PanelTitle Icon={History} title="History" body="Everything sent from your polling unit, newest first. Nothing is ever deleted." />
-      <CountChart history={history} />
-      {!history.length ? (
-        <div className="card p-8 text-center text-muted-foreground">
-          <Clock className="mx-auto size-8 opacity-50" />
-          <p className="mt-2">Nothing sent yet.</p>
-        </div>
-      ) : (
-        <ol className="relative ml-3 space-y-3 border-l-2 border-border pl-5">
-          {history.map((h) => (
-            <li key={h.id} className="relative">
-              <span className={cn("absolute top-3 -left-[27px] size-3 rounded-full ring-4 ring-background", h.isFinal ? "bg-gold-500" : "bg-for")} />
-              <div className="card p-3.5 text-sm">
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5 font-bold text-foreground">
-                    {time(h.at)}
-                    {h.isFinal && <span className="rounded-full bg-gold-500 px-1.5 py-0.5 text-[10px] text-brand-950">FINAL</span>}
-                  </span>
-                  <span className="truncate">{h.by}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {FIGURE_KEYS.filter((k) => h[k] != null).map((k) => (
-                    <span key={k} className={cn("rounded-lg px-2 py-1 text-xs", k === "votesFor" ? "bg-for/10 text-for" : k === "votesAgainst" ? "bg-against/10 text-against" : "bg-muted text-foreground")}>
-                      {FIGURE_LABELS[k].replace(" (APC)", "").replace(" (all others)", "").replace("Votes for Shanana", "For").replace("Votes against", "Against")}: <b className="tabular-nums">{fmt(h[k])}</b>
-                    </span>
-                  ))}
-                </div>
-                {h.note && <p className="mt-2 text-muted-foreground italic">“{h.note}”</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
     </div>
   );
 }

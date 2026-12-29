@@ -79,13 +79,7 @@ export default async function FieldHome() {
     );
   }
 
-  const [reports, photos, concerns, contacts] = await Promise.all([
-    prisma.report.findMany({
-      where: { pollingUnitId: unit.id },
-      orderBy: { capturedAt: "desc" },
-      take: 30,
-      include: { agent: { select: { name: true } }, admin: { select: { name: true } } },
-    }),
+  const [photos, concerns, contacts] = await Promise.all([
     prisma.photo.findMany({ where: { pollingUnitId: unit.id, agentId: agent.id }, orderBy: { createdAt: "desc" }, take: 6 }),
     prisma.concern.findMany({
       where: { agentId: agent.id },
@@ -110,19 +104,6 @@ export default async function FieldHome() {
           isFinal: unit.isFinal,
           lastReportAt: unit.lastReportAt?.toISOString() ?? null,
         }}
-        history={reports.map((r) => ({
-          id: r.id,
-          at: r.capturedAt.toISOString(),
-          by: r.admin ? `${r.admin.name} (back office)` : (r.agent?.name ?? "—"),
-          registered: r.registered,
-          accredited: r.accredited,
-          votesCast: r.votesCast,
-          votesFor: r.votesFor,
-          votesAgainst: r.votesAgainst,
-          rejected: r.rejected,
-          isFinal: r.isFinal,
-          note: r.note,
-        }))}
         photos={photos.map((p) => ({ id: p.id, kind: p.kind, comment: p.comment, at: p.createdAt.toISOString() }))}
         inbox={announcements.map((a) => ({ id: a.id, title: a.title, body: a.body, urgent: a.priority === "URGENT", at: a.createdAt.toISOString(), read: a.reads.length > 0, from: a.sender?.name ?? "Situation room" }))}
         concerns={concerns.map((c) => ({
