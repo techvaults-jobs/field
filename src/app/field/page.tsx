@@ -1,10 +1,12 @@
-import { LogOut, MapPin } from "lucide-react";
+import { Bell, LogOut, MapPin } from "lucide-react";
 import { Avatar } from "@/components/dashboard";
 import { Brand } from "@/components/brand";
 import { Landing } from "@/components/landing/landing";
 import { currentAgent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
+import { announcementsFor } from "@/lib/messaging";
+import { pushPublicKey } from "@/lib/push";
 import { logoutAgent } from "./actions";
 import { FieldConsole } from "./console";
 
@@ -22,17 +24,31 @@ export default async function FieldHome() {
   if (!agent) return <Landing base={await getBase("field")} />;
   const unit = agent.pollingUnit;
 
+  const announcements = await prisma.announcement.findMany({
+    where: announcementsFor(agent),
+    orderBy: { createdAt: "desc" },
+    take: 40,
+    include: { reads: { where: { agentId: agent.id }, select: { readAt: true } }, sender: { select: { name: true } } },
+  });
+  const unread = announcements.filter((a) => !a.reads.length).length;
+
   const first = agent.name.split(/\s+/)[0];
   const header = (
     <header className="relative isolate overflow-hidden bg-brand-900 px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-10 text-white">
       <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(241_196_15/0.2),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgb(57_164_83/0.3),transparent_60%)]" />
       <div className="flex items-center justify-between gap-3">
         <Brand sub="Field report" />
+        <div className="flex items-center gap-2">
+        <a href="#inbox" className="relative grid size-10 place-items-center rounded-xl border border-white/15 text-white/85 hover:bg-white/10" aria-label={`Messages${unread ? `, ${unread} new` : ""}`}>
+          <Bell className="size-4" />
+          {unread > 0 && <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold-500 px-1 text-[11px] font-black text-brand-950 ring-2 ring-brand-900">{unread}</span>}
+        </a>
         <form action={logoutAgent}>
           <button className="grid size-10 place-items-center rounded-xl border border-white/15 text-white/85 hover:bg-white/10" aria-label="Sign out" title="Sign out">
             <LogOut className="size-4" />
           </button>
         </form>
+        </div>
       </div>
       <div className="mt-5 flex items-center gap-3">
         <Avatar name={agent.name} className="size-12 bg-gold-500 text-sm text-brand-950 ring-4 ring-white/10" />
@@ -63,7 +79,7 @@ export default async function FieldHome() {
     );
   }
 
-  const [reports, photos] = await Promise.all([
+  const [reports, photos, concerns, contacts] = await Promise.all([
     prisma.report.findMany({
       where: { pollingUnitId: unit.id },
       orderBy: { capturedAt: "desc" },
@@ -71,6 +87,13 @@ export default async function FieldHome() {
       include: { agent: { select: { name: true } }, admin: { select: { name: true } } },
     }),
     prisma.photo.findMany({ where: { pollingUnitId: unit.id, agentId: agent.id }, orderBy: { createdAt: "desc" }, take: 6 }),
+    prisma.concern.findMany({
+      where: { agentId: agent.id },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+      include: { messages: { orderBy: { createdAt: "asc" }, include: { fromAdmin: { select: { name: true } } } } },
+    }),
+    prisma.authority.findMany({ where: { OR: [{ wardId: null }, { wardId: unit.wardId }] }, orderBy: [{ kind: "asc" }, { name: "asc" }] }),
   ]);
 
   return (
@@ -101,6 +124,19 @@ export default async function FieldHome() {
           note: r.note,
         }))}
         photos={photos.map((p) => ({ id: p.id, kind: p.kind, comment: p.comment, at: p.createdAt.toISOString() }))}
+        inbox={announcements.map((a) => ({ id: a.id, title: a.title, body: a.body, urgent: a.priority === "URGENT", at: a.createdAt.toISOString(), read: a.reads.length > 0, from: a.sender?.name ?? "Situation room" }))}
+        concerns={concerns.map((c) => ({
+          id: c.id,
+          category: c.category,
+          severity: c.severity,
+          status: c.status,
+          body: c.body,
+          at: c.createdAt.toISOString(),
+          escalatedTo: c.escalatedTo,
+          messages: c.messages.map((m) => ({ id: m.id, body: m.body, at: m.createdAt.toISOString(), mine: m.fromAgentId === agent.id, isEvent: m.isEvent, by: m.fromAdmin?.name ?? (m.fromAgentId === agent.id ? "You" : "Situation room") })),
+        }))}
+        contacts={contacts.map((c) => ({ id: c.id, name: c.name, kind: c.kind, phone: c.phone, note: c.note }))}
+        pushKey={pushPublicKey()}
       />
     </main>
   );

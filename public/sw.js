@@ -2,12 +2,15 @@
 // dead network: pages are network-first with the last good copy as fallback,
 // build assets are cache-first (their names change every release). Sends
 // (POSTs) are never touched; the console's own outbox handles those.
-const VERSION = "v2";
+const VERSION = "v4";
 // Next.js pages vary on router headers that a plain reload never sends, so
 // pages are stored and looked up by URL alone.
 const BY_URL = { ignoreVary: true };
 const PAGES = `field-pages-${VERSION}`;
 const ASSETS = `field-assets-${VERSION}`;
+
+const ON_MONITOR_HOST = self.location.hostname.startsWith("monitor");
+const ON_FIELD_HOST = self.location.hostname.startsWith("field");
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -24,7 +27,8 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/monitor") || url.pathname.startsWith("/api/")) return;
+  // The back office also registers this worker (for push), but its pages are never cached.
+  if (ON_MONITOR_HOST || url.origin !== self.location.origin || url.pathname.startsWith("/monitor") || url.pathname.startsWith("/api/")) return;
 
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/images/")) {
     event.respondWith(
@@ -68,3 +72,51 @@ function offlinePage() {
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }
+
+// Push: alerts that arrive when the app is closed or the phone is locked.
+// The payload carries the app and a path inside it; on the shared Railway
+// address the app lives under /field or /monitor.
+function appUrl(app, path) {
+  const onOwnHost = app === "field" ? ON_FIELD_HOST : ON_MONITOR_HOST;
+  const p = path || "/";
+  if (onOwnHost) return p;
+  // "/#inbox" under a prefix is "/field#inbox", not "/field/#inbox" (which redirects).
+  return `/${app}` + (p.startsWith("/#") || p === "/" ? p.slice(1) : p);
+}
+
+self.addEventListener("push", (event) => {
+  let m = {};
+  try {
+    m = event.data ? event.data.json() : {};
+  } catch {
+    m = { title: "Shanana 2027", body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(m.title || "Shanana 2027", {
+      body: m.body || "",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: m.tag,
+      renotify: !!m.tag,
+      requireInteraction: !!m.urgent,
+      vibrate: m.urgent ? [300, 120, 300, 120, 300] : [150],
+      data: { url: appUrl(m.app || "field", m.path) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      for (const w of wins) {
+        if (w.url.split("#")[0] === target.split("#")[0] && "focus" in w) {
+          w.navigate(target).catch(() => {});
+          return w.focus();
+        }
+      }
+      return self.clients.openWindow(target);
+    }),
+  );
+});

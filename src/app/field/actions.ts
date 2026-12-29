@@ -9,6 +9,7 @@ import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
 import { rateLimited } from "@/lib/ratelimit";
+import { announcementsFor, raiseConcern, replyToConcern } from "@/lib/messaging";
 import { recordReport } from "@/lib/reports";
 import { clearSession, createSession } from "@/lib/session";
 import { savePhoto } from "@/lib/uploads";
@@ -133,4 +134,43 @@ export async function submitRecruit(_: FormState, form: FormData): Promise<FormS
     },
   });
   return { ok: "Thank you! A campaign coordinator will call you to confirm." };
+}
+
+const concernSchema = z.object({
+  clientId: z.string().uuid(),
+  category: z.enum(["VIOLENCE", "BALLOT_SNATCHING", "VOTE_BUYING", "INTIMIDATION", "BVAS_FAILURE", "MATERIALS", "OFFICIALS_ABSENT", "OTHER"]),
+  severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+  body: z.string().trim().min(3).max(1000),
+});
+
+export type ConcernInput = z.infer<typeof concernSchema>;
+
+/** Plain-object input, like reports, so a phone can queue it offline and resend. */
+export async function submitConcern(input: ConcernInput): Promise<{ ok: true } | { ok: false; error: string }> {
+  const agent = await currentAgent();
+  if (!agent?.pollingUnitId) return { ok: false, error: "You are signed out or have no polling unit." };
+  const d = concernSchema.safeParse(input);
+  if (!d.success) return { ok: false, error: "Choose what happened and describe it in a few words." };
+  if (rateLimited(`concern:${agent.id}`, 20, 10 * 60_000)) return { ok: false, error: "Too many concerns in a short time. Call your coordinator." };
+  await raiseConcern({ ...d.data, agentId: agent.id, pollingUnitId: agent.pollingUnitId });
+  return { ok: true };
+}
+
+export async function replyAsAgent(concernId: string, body: string): Promise<{ ok: boolean; error?: string }> {
+  const agent = await currentAgent();
+  if (!agent) return { ok: false, error: "You are signed out." };
+  const text = body.trim().slice(0, 1000);
+  if (!text) return { ok: false, error: "Type a message." };
+  const mine = await prisma.concern.findFirst({ where: { id: concernId, agentId: agent.id }, select: { id: true } });
+  if (!mine) return { ok: false, error: "Concern not found." };
+  await replyToConcern({ concernId, body: text, fromAgentId: agent.id });
+  return { ok: true };
+}
+
+/** Marks announcements read; only ones actually addressed to this agent. */
+export async function markAnnouncementsRead(ids: string[]): Promise<void> {
+  const agent = await currentAgent();
+  if (!agent || !ids.length) return;
+  const mine = await prisma.announcement.findMany({ where: { id: { in: ids.slice(0, 200) }, ...announcementsFor(agent) }, select: { id: true } });
+  await prisma.announcementRead.createMany({ data: mine.map((a) => ({ announcementId: a.id, agentId: agent.id })), skipDuplicates: true });
 }

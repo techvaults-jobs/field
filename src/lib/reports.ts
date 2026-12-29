@@ -1,5 +1,6 @@
 import { prisma } from "./db";
 import { FIGURE_KEYS, type Figures } from "./figures";
+import { publish } from "./realtime";
 
 type Submit = Partial<Figures> & {
   pollingUnitId: string;
@@ -27,7 +28,7 @@ export async function recordReport(s: Submit) {
   // A phone that was offline may send an older reading after a newer one.
   // Keep it in history, but don't let it overwrite fresher current figures.
   const capturedAt = s.capturedAt ?? new Date();
-  return prisma.$transaction(async (tx) => {
+  const saved = await prisma.$transaction(async (tx) => {
     const latest = await tx.report.findFirst({
       where: { pollingUnitId: s.pollingUnitId },
       orderBy: { capturedAt: "desc" },
@@ -56,4 +57,6 @@ export async function recordReport(s: Submit) {
     });
     return report;
   });
+  publish({ type: "report", pollingUnitId: s.pollingUnitId });
+  return saved;
 }

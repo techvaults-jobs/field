@@ -3,6 +3,8 @@
 import {
   AlertTriangle,
   ArrowRight,
+  Bell,
+  ShieldAlert,
   Camera,
   Check,
   CheckCircle2,
@@ -26,31 +28,34 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InstallApp } from "@/components/install-app";
+import { alertSound, PushToggle, useLiveStream } from "@/components/live";
 import { anomalies, FIGURE_KEYS, FIGURE_LABELS, fmt, type Figures } from "@/lib/figures";
 import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
 import { cn } from "@/lib/utils";
-import { submitPhoto, submitReport, type ReportInput } from "./actions";
+import { markAnnouncementsRead, replyAsAgent, submitConcern, submitPhoto, submitReport, type ConcernInput, type ReportInput } from "./actions";
+import { ConcernForm, ContactList, InboxPanel, MyConcerns, QuickActions, UrgentOverlay, type ConcernItem, type Contact, type InboxItem } from "./messages";
 
 type Unit = Figures & { isFinal: boolean; lastReportAt: string | null };
 type Entry = Figures & { id: string; at: string; by: string; isFinal: boolean; note: string | null };
 type PhotoItem = { id: string; kind: string; comment: string | null; at: string };
 
 const OUTBOX = "fm_outbox";
+const CONCERN_OUTBOX = "fm_concern_outbox";
 const UPDATE_EVERY_MIN = 10;
 // Pinned to Lagos so the server (UTC on Railway) and the phone print the same time.
 const TIME_FMT = { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" } as const;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", TIME_FMT);
 
-function readOutbox(): ReportInput[] {
+function readOutbox<T = ReportInput>(key = OUTBOX): T[] {
   try {
-    return JSON.parse(localStorage.getItem(OUTBOX) ?? "[]");
+    return JSON.parse(localStorage.getItem(key) ?? "[]");
   } catch {
     return [];
   }
 }
-function writeOutbox(items: ReportInput[]) {
+function writeOutbox<T = ReportInput>(items: T[], key = OUTBOX) {
   try {
-    localStorage.setItem(OUTBOX, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(items));
   } catch {}
 }
 
@@ -95,13 +100,16 @@ function ago(iso: string | null, now: number | null) {
   return min < 1 ? "Sent just now" : min < 60 ? `Sent ${min} min ago` : `Sent at ${time(iso)}`;
 }
 
-type Tab = "count" | "turnout" | "photo" | "final" | "history";
+type Tab = "count" | "turnout" | "photo" | "final" | "history" | "inbox" | "concern";
 type SendFn = (f: Partial<Figures>, extra?: { isFinal?: boolean; note?: string | null }) => Promise<boolean>;
 
-export function FieldConsole({ unit, history, photos }: { unit: Unit; history: Entry[]; photos: PhotoItem[] }) {
+type Props = { unit: Unit; history: Entry[]; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[]; pushKey: string | null };
+
+export function FieldConsole({ unit, history, photos, inbox, concerns, contacts, pushKey }: Props) {
   const router = useRouter();
   const now = useNow();
   const online = useOnline();
+  const [acked, setAcked] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>(unit.registered == null ? "turnout" : unit.isFinal ? "photo" : "count");
   const [queued, setQueued] = useState({ reports: 0, photos: 0 });
   const [photoKind, setPhotoKind] = useState("GENERAL");
@@ -114,6 +122,19 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
     if (flushing.current) return;
     flushing.current = true;
     let sent = 0;
+    // Concerns first: they matter most when the network is bad.
+    const concernsLeft = [...readOutbox<ConcernInput>(CONCERN_OUTBOX)];
+    while (concernsLeft.length) {
+      try {
+        const res = await submitConcern(concernsLeft[0]);
+        if (!res.ok) toast.error(`A saved concern could not be sent: ${res.error}`);
+        concernsLeft.shift();
+        sent++;
+      } catch {
+        break;
+      }
+    }
+    writeOutbox(concernsLeft, CONCERN_OUTBOX);
     const left = [...readOutbox()];
     while (left.length) {
       try {
@@ -140,7 +161,7 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
       }
       photosLeft = await queuedPhotos();
     }
-    setQueued({ reports: left.length, photos: photosLeft.length });
+    setQueued({ reports: left.length + concernsLeft.length, photos: photosLeft.length });
     flushing.current = false;
     if (sent) {
       toast.success(`Back online: ${sent} saved item${sent > 1 ? "s" : ""} sent.`);
@@ -187,12 +208,93 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
     requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
+  // Header bell and push notifications link to #inbox / #concern.
+  useEffect(() => {
+    const fromHash = () => {
+      const h = location.hash.slice(1);
+      if (h === "inbox" || h === "concern") {
+        setTab(h);
+        requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        window.history.replaceState(null, "", location.pathname + location.search);
+      }
+    };
+    const first = setTimeout(fromHash, 0);
+    window.addEventListener("hashchange", fromHash);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, []);
+
+  // Live messages from the situation room.
+  const live = useLiveStream(
+    "field",
+    (e) => {
+      if (e.type === "announcement") {
+        alertSound(e.priority === "URGENT");
+        if (e.priority !== "URGENT") toast.info(e.title, { description: e.body, action: { label: "Open", onClick: () => go("inbox") } });
+      } else if (e.type === "concern") {
+        alertSound();
+        toast.info(e.action === "message" ? "Situation room replied" : "Update on your concern", { description: e.body, action: { label: "Open", onClick: () => go("concern") } });
+      }
+      router.refresh();
+    },
+    () => router.refresh(),
+  );
+
+  const unread = inbox.filter((m) => !m.read);
+  const urgent = unread.find((m) => m.urgent && !acked.includes(m.id));
+
+  // Opening the inbox marks what is on screen as read.
+  const unreadKey = unread.map((m) => m.id).join(",");
+  useEffect(() => {
+    if (tab !== "inbox" || !unreadKey) return;
+    const t = setTimeout(() => markAnnouncementsRead(unreadKey.split(",")).then(() => router.refresh()).catch(() => {}), 1200);
+    return () => clearTimeout(t);
+  }, [tab, unreadKey, router]);
+
+  async function ackUrgent(id: string) {
+    setAcked((a) => [...a, id]);
+    try {
+      await markAnnouncementsRead([id]);
+      router.refresh();
+    } catch {}
+  }
+
+  async function sendConcern(c: { category: string; severity: string; body: string }) {
+    const input = { ...c, clientId: crypto.randomUUID() } as ConcernInput;
+    try {
+      const res = await submitConcern(input);
+      if (!res.ok) return toast.error(res.error), false;
+      toast.success("Concern sent. The situation room has been alerted.");
+      router.refresh();
+    } catch {
+      writeOutbox([...readOutbox<ConcernInput>(CONCERN_OUTBOX), input], CONCERN_OUTBOX);
+      setQueued((q) => ({ ...q, reports: q.reports + 1 }));
+      toast.warning("No network. Concern saved on this phone; it sends by itself when network returns. If it is urgent, call now.");
+    }
+    return true;
+  }
+
+  async function reply(id: string, body: string) {
+    try {
+      const res = await replyAsAgent(id, body);
+      if (!res.ok) return toast.error(res.error ?? "Could not send"), false;
+      router.refresh();
+      return true;
+    } catch {
+      toast.error("No network. Try again when you have network.");
+      return false;
+    }
+  }
+
   const hasSheet = photos.some((p) => p.kind === "RESULT_SHEET");
   const waiting = queued.reports + queued.photos;
 
   return (
     <div>
-      <ResultHero unit={unit} now={now} online={online} />
+      {urgent && <UrgentOverlay item={urgent} onAck={() => ackUrgent(urgent.id)} />}
+      <ResultHero unit={unit} now={now} online={online} live={live} />
 
       <div className="space-y-3 px-4 pt-3">
         {waiting > 0 && (
@@ -206,6 +308,8 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
           </div>
         )}
         <NextStep unit={unit} now={now} hasSheet={hasSheet} go={go} />
+        <QuickActions unread={unread.length} openConcerns={concerns.filter((c) => c.status !== "RESOLVED").length} go={go} />
+        <PushToggle app="field" publicKey={pushKey} variant="card" />
         <InstallApp />
       </div>
 
@@ -215,6 +319,20 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
         {tab === "final" && <FinalResult unit={unit} send={send} goToSheet={() => go("photo", "RESULT_SHEET")} />}
         {tab === "history" && <HistoryList history={history} />}
+        {tab === "inbox" && (
+          <div className="space-y-3">
+            <PanelTitle Icon={Bell} title="Messages" body="Instructions and updates from the situation room. New ones arrive instantly." />
+            <InboxPanel items={inbox} />
+          </div>
+        )}
+        {tab === "concern" && (
+          <div className="space-y-4">
+            <PanelTitle Icon={ShieldAlert} title="Raise a concern" body="Tell the situation room what is wrong at your unit. They can escalate it to the police, INEC or party lawyers." />
+            <ConcernForm onSend={sendConcern} />
+            <ContactList contacts={contacts} />
+            <MyConcerns concerns={concerns} onReply={reply} />
+          </div>
+        )}
       </div>
 
       <TabBar tab={tab} setTab={(t) => go(t)} finalDone={unit.isFinal} />
@@ -224,7 +342,7 @@ export function FieldConsole({ unit, history, photos }: { unit: Unit; history: E
 
 /* ---------- Result at a glance ---------- */
 
-function ResultHero({ unit, now, online }: { unit: Unit; now: number | null; online: boolean }) {
+function ResultHero({ unit, now, online, live }: { unit: Unit; now: number | null; online: boolean; live: "connecting" | "live" | "offline" }) {
   const f = unit.votesFor ?? 0, a = unit.votesAgainst ?? 0;
   const total = f + a;
   const share = total ? Math.round((f / total) * 1000) / 10 : null;
@@ -233,7 +351,7 @@ function ResultHero({ unit, now, online }: { unit: Unit; now: number | null; onl
   const status = unit.isFinal
     ? { label: "Final", cls: "bg-gold-500 text-brand-950", Icon: CheckCircle2 }
     : unit.lastReportAt
-      ? { label: "Live", cls: "bg-for/15 text-for", Icon: Vote }
+      ? { label: "Reporting", cls: "bg-for/15 text-for", Icon: Vote }
       : { label: "Not started", cls: "bg-muted text-muted-foreground", Icon: Clock };
 
   return (
@@ -245,9 +363,12 @@ function ResultHero({ unit, now, online }: { unit: Unit; now: number | null; onl
           </span>
           <span className="flex items-center gap-2 text-xs text-muted-foreground">
             {ago(unit.lastReportAt, now)}
-            <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", online ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
+            <span
+              className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold", !online ? "bg-danger-soft text-danger" : live === "live" ? "bg-success-soft text-success" : "bg-warning-soft text-warning")}
+              title={live === "live" ? "Connected: messages arrive instantly" : undefined}
+            >
               {online ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}
-              {online ? "Online" : "Offline"}
+              {!online ? "Offline" : live === "live" ? "Live" : "Connecting"}
             </span>
           </span>
         </div>

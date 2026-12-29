@@ -1,4 +1,4 @@
-import { AlertTriangle, Ban, Camera, CheckCircle2, ClipboardList, MapPin, Radio, ShieldCheck, UserCheck, Users, Vote } from "lucide-react";
+import { AlertTriangle, Ban, Camera, CheckCircle2, ClipboardList, MapPin, Radio, ShieldAlert, ShieldCheck, UserCheck, Users, Vote } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ApcMark } from "@/components/apc-flag";
@@ -17,7 +17,7 @@ export const metadata = { title: "Overview" };
 const time = (d: Date) => d.toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
 
 export default async function Overview() {
-  const [base, units, feed, photos, buckets] = await Promise.all([
+  const [base, units, feed, photos, buckets, openConcerns] = await Promise.all([
     getBase("monitor"),
     loadUnits(),
     prisma.report.findMany({
@@ -27,7 +27,10 @@ export default async function Overview() {
     }),
     prisma.photo.findMany({ orderBy: { createdAt: "desc" }, take: 6, include: { pollingUnit: { include: { ward: true } } } }),
     activityBuckets(),
+    prisma.concern.findMany({ where: { status: { not: "RESOLVED" } }, select: { severity: true, status: true } }),
   ]);
+  const dangerNow = openConcerns.filter((c) => c.severity === "CRITICAL").length;
+  const newConcerns = openConcerns.filter((c) => c.status === "OPEN").length;
   const t = totals(units);
   const wards = byWard(units);
   const flagged = units.filter((u) => u.flags.length);
@@ -76,6 +79,18 @@ export default async function Overview() {
           </div>
         </div>
       </section>
+
+      {openConcerns.length > 0 && (
+        <Link href={`${base}/concerns`} className={`flex flex-wrap items-center gap-3 rounded-2xl px-5 py-3.5 font-semibold ${dangerNow ? "bg-danger text-white" : "bg-danger-soft text-danger"}`}>
+          <ShieldAlert className="size-5 shrink-0" />
+          <span>
+            {openConcerns.length} concern{openConcerns.length === 1 ? "" : "s"} need action
+            {newConcerns > 0 && ` · ${newConcerns} not yet acknowledged`}
+            {dangerNow > 0 && ` · ${dangerNow} danger now`}
+          </span>
+          <span className="ml-auto text-sm underline underline-offset-4">Open concerns</span>
+        </Link>
+      )}
 
       {/* Coverage */}
       <section className="motion-rise grid grid-cols-2 gap-3 lg:grid-cols-4">

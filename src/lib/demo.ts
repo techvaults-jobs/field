@@ -8,6 +8,7 @@ import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { FIGURE_KEYS, type Figures } from "./figures";
+import { raiseConcern } from "./messaging";
 import { generatePin, hashPin } from "./pin";
 import { recordReport } from "./reports";
 import { deletePhotoFile, storePhotoBytes } from "./uploads";
@@ -38,6 +39,23 @@ const PHOTOS = [
   { file: "community-meeting.webp", kind: "GENERAL", comment: "Party agents of all parties present at the counting." },
   { file: "inec-register-check.webp", kind: "RESULT_SHEET", comment: "Result sheet pasted at the unit after counting." },
   { file: "polling-unit-2023.webp", kind: "INCIDENT", comment: "BVAS was slow for about 40 minutes. Working again now." },
+] as const;
+
+const CONCERNS = [
+  { category: "BVAS_FAILURE", severity: "MEDIUM", body: "BVAS stopped working for about 30 minutes. Presiding officer is waiting for a technician.", status: "RESOLVED", reply: "INEC technician has been sent to your unit.", note: "BVAS replaced, voting has resumed." },
+  { category: "VOTE_BUYING", severity: "HIGH", body: "Two men sharing money to voters near the queue. They are wearing caps of another party.", status: "ESCALATED", reply: "Do not confront them. Take a picture if it is safe.", to: "Police · Oshodi Division" },
+  { category: "MATERIALS", severity: "MEDIUM", body: "Result sheets have not arrived. Voting started but officials say sheets are coming.", status: "ACKNOWLEDGED", reply: "We are checking with the INEC ward collation officer." },
+  { category: "INTIMIDATION", severity: "HIGH", body: "Some youths are telling voters in the queue who to vote for and blocking our supporters.", status: "OPEN" },
+  { category: "OFFICIALS_ABSENT", severity: "LOW", body: "Only one INEC official is at the unit, the queue is moving slowly.", status: "OPEN" },
+  { category: "VIOLENCE", severity: "CRITICAL", body: "Fight broke out near the ballot box, people are running. Police not on ground.", status: "ESCALATED", reply: "Move to safety now. Police have been called.", to: "Police · Area D Command" },
+] as const;
+
+const LIVE_CONCERNS = [
+  { category: "BVAS_FAILURE", severity: "MEDIUM", body: "BVAS is failing to read some voters' fingerprints. Queue is building." },
+  { category: "INTIMIDATION", severity: "HIGH", body: "Thugs arrived at the unit on bikes and are threatening voters." },
+  { category: "VOTE_BUYING", severity: "MEDIUM", body: "People are collecting money behind the school building after voting." },
+  { category: "BALLOT_SNATCHING", severity: "CRITICAL", body: "Ballot box has just been snatched by about five men! Officials have run away." },
+  { category: "MATERIALS", severity: "LOW", body: "We have run out of ink for thumb printing." },
 ] as const;
 
 type Step = Partial<Figures> & { isFinal?: boolean; note?: string };
@@ -174,6 +192,50 @@ async function backfill(unitIds: string[]) {
     const p = reporting[Math.floor(r() * reporting.length)];
     await addPhoto(p.unitId, p.agentId, PHOTOS[i % PHOTOS.length], p.at);
   }
+  await seedMessages(reporting, r);
+}
+
+/** A few concerns at different stages, with their threads, and two announcements. */
+async function seedMessages(reporting: { unitId: string; agentId: string; at: Date }[], r: () => number) {
+  if (!reporting.length) return;
+  const now = Date.now(), min = 60_000;
+  for (const [i, c] of CONCERNS.entries()) {
+    const p = reporting[Math.floor(r() * reporting.length)];
+    const at = new Date(now - (20 + (CONCERNS.length - i) * 17) * min);
+    const later = (m: number) => new Date(at.getTime() + m * min);
+    const steps = [];
+    if (c.status !== "OPEN") steps.push({ body: "The situation room has seen this and is on it.", isEvent: true, createdAt: later(3) });
+    if ("reply" in c) steps.push({ body: c.reply, isEvent: false, createdAt: later(5) });
+    if ("to" in c) steps.push({ body: `Escalated to ${c.to}.`, isEvent: true, createdAt: later(7) });
+    if ("note" in c) steps.push({ body: `Marked as resolved. ${c.note}`, isEvent: true, createdAt: later(15) });
+    await prisma.concern.create({
+      data: {
+        pollingUnitId: p.unitId,
+        agentId: p.agentId,
+        category: c.category,
+        severity: c.severity,
+        body: c.body,
+        status: c.status,
+        clientId: DEMO_ID + randomUUID(),
+        createdAt: at,
+        ackAt: c.status !== "OPEN" ? later(3) : null,
+        escalatedTo: "to" in c ? c.to : null,
+        escalatedAt: "to" in c ? later(7) : null,
+        resolvedAt: c.status === "RESOLVED" ? later(15) : null,
+        messages: { create: steps },
+      },
+    });
+  }
+  const sent = [
+    { title: "Polls are open: send your registered voters figure", body: "Good morning agents. As soon as you arrive, send the number of registered voters from the INEC register pasted at your unit. Thank you for serving.", priority: "NORMAL" as const, at: 200 },
+    { title: "Counting has started: send counts every 5–10 minutes", body: "Send the running total for and against every 5–10 minutes until counting ends. Then send the final result and a picture of the result sheet.", priority: "NORMAL" as const, at: 25 },
+  ];
+  for (const a of sent) {
+    const row = await prisma.announcement.create({ data: { title: a.title, body: a.body, priority: a.priority, isDemo: true, createdAt: new Date(now - a.at * min) } });
+    // Most demo agents have read the older message, about half the newer one.
+    const readers = reporting.filter(() => r() < (a.at > 100 ? 0.85 : 0.5));
+    await prisma.announcementRead.createMany({ data: readers.map((x) => ({ announcementId: row.id, agentId: x.agentId })), skipDuplicates: true });
+  }
 }
 
 async function addPhoto(pollingUnitId: string, agentId: string, p: (typeof PHOTOS)[number], at: Date) {
@@ -206,6 +268,11 @@ export function demoTick() {
       await prisma.agent.update({ where: { id: agentId }, data: { lastSeenAt: new Date() } });
     }
     if (r() < 0.06) await addPhoto(batch[0].id, batch[0].agents[0].id, pick(r, PHOTOS), new Date());
+    // Now and then an agent raises a concern, so the alerts can be seen live.
+    if (r() < 0.025) {
+      const c = pick(r, LIVE_CONCERNS);
+      await raiseConcern({ ...c, agentId: batch[0].agents[0].id, pollingUnitId: batch[0].id, clientId: DEMO_ID + randomUUID() });
+    }
   });
 }
 
@@ -237,6 +304,8 @@ async function clearActivity() {
   const reports = await prisma.report.findMany({ where: mine, select: { pollingUnitId: true } });
   await prisma.photo.deleteMany({ where: { id: { in: photos.map((p) => p.id) } } });
   await prisma.report.deleteMany({ where: mine });
+  await prisma.concern.deleteMany({ where: { OR: [{ clientId: { startsWith: DEMO_ID } }, { agent: demoAgents }] } });
+  await prisma.announcement.deleteMany({ where: { isDemo: true } });
   for (const p of photos) await deletePhotoFile(p.fileName);
   return new Set([...photos, ...reports].map((x) => x.pollingUnitId));
 }

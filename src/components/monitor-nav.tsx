@@ -1,15 +1,16 @@
 "use client";
 
-import { Camera, Download, FileUp, FlaskConical, LayoutDashboard, MapPin, Menu, ShieldCheck, UserCircle2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { Camera, Download, FileUp, FlaskConical, LayoutDashboard, Megaphone, ShieldAlert, MapPin, Menu, ShieldCheck, UserCircle2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Brand } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: number };
+type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: number; alert?: boolean };
+export type Badges = { recruits: number; concerns: number };
 
-function items(base: string, pendingRecruits: number): { group: string; items: Item[] }[] {
+function items(base: string, badges: Badges): { group: string; items: Item[] }[] {
   return [
     {
       group: "Election day",
@@ -17,6 +18,8 @@ function items(base: string, pendingRecruits: number): { group: string; items: I
         { href: base || "/", label: "Overview", icon: LayoutDashboard, exact: true },
         { href: `${base}/units`, label: "Polling units", icon: MapPin },
         { href: `${base}/photos`, label: "I-Reports", icon: Camera },
+        { href: `${base}/concerns`, label: "Concerns", icon: ShieldAlert, badge: badges.concerns, alert: true },
+        { href: `${base}/messages`, label: "Messages", icon: Megaphone },
       ],
     },
     {
@@ -24,7 +27,7 @@ function items(base: string, pendingRecruits: number): { group: string; items: I
       items: [
         { href: `${base}/agents`, label: "Agents", icon: Users, exact: true },
         { href: `${base}/agents/import`, label: "Import agents", icon: FileUp },
-        { href: `${base}/recruits`, label: "Recruits", icon: UserPlus, badge: pendingRecruits },
+        { href: `${base}/recruits`, label: "Recruits", icon: UserPlus, badge: badges.recruits },
         { href: `${base}/team`, label: "Team", icon: ShieldCheck },
         { href: `${base}/demo`, label: "Demo data", icon: FlaskConical },
       ],
@@ -36,11 +39,11 @@ function isActive(path: string, item: Item) {
   return item.exact ? path === item.href : path === item.href || path.startsWith(item.href + "/");
 }
 
-function NavList({ base, pendingRecruits, onNavigate }: { base: string; pendingRecruits: number; onNavigate?: () => void }) {
+function NavList({ base, badges, onNavigate }: { base: string; badges: Badges; onNavigate?: () => void }) {
   const path = usePathname();
   return (
     <nav className="space-y-6">
-      {items(base, pendingRecruits).map((g) => (
+      {items(base, badges).map((g) => (
         <div key={g.group}>
           <p className="mb-2 px-3 text-[11px] font-semibold tracking-[0.16em] text-white/45 uppercase">{g.group}</p>
           <div className="space-y-0.5">
@@ -60,7 +63,7 @@ function NavList({ base, pendingRecruits, onNavigate }: { base: string; pendingR
                 >
                   <Icon className="size-4" />
                   {item.label}
-                  {!!item.badge && <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-xs font-bold text-brand-950">{item.badge}</span>}
+                  {!!item.badge && <span className={cn("ml-auto rounded-full px-1.5 text-xs font-bold", item.alert ? "bg-danger text-white" : "bg-gold-500 text-brand-950")}>{item.badge}</span>}
                 </Link>
               );
             })}
@@ -80,24 +83,24 @@ function NavList({ base, pendingRecruits, onNavigate }: { base: string; pendingR
   );
 }
 
-export function Sidebar({ base, pendingRecruits }: { base: string; pendingRecruits: number }) {
+export function Sidebar({ base, badges }: { base: string; badges: Badges }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-brand-900 px-3 py-5 lg:flex">
       <Link href={base || "/"} className="mb-8 px-2"><Brand sub="Monitoring" className="[&_div:first-child]:text-lg" /></Link>
-      <div className="flex-1 overflow-y-auto"><NavList base={base} pendingRecruits={pendingRecruits} /></div>
+      <div className="flex-1 overflow-y-auto"><NavList base={base} badges={badges} /></div>
       <p className="px-3 pt-4 text-[11px] text-white/40">Oshodi–Isolo Fed. Constituency I</p>
     </aside>
   );
 }
 
 /** The four screens used most, under the thumb on a phone, plus Menu. */
-export function MobileTabBar({ base, pendingRecruits }: { base: string; pendingRecruits: number }) {
+export function MobileTabBar({ base, badges }: { base: string; badges: Badges }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const tabs: Item[] = [
     { href: base || "/", label: "Overview", icon: LayoutDashboard, exact: true },
     { href: `${base}/units`, label: "Units", icon: MapPin },
-    { href: `${base}/photos`, label: "I-Reports", icon: Camera },
+    { href: `${base}/concerns`, label: "Concerns", icon: ShieldAlert, badge: badges.concerns, alert: true },
     { href: `${base}/agents`, label: "Agents", icon: Users },
   ];
   return (
@@ -108,13 +111,17 @@ export function MobileTabBar({ base, pendingRecruits }: { base: string; pendingR
           const active = isActive(path, t);
           return (
             <Link key={t.href} href={t.href} className={cn("flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold", active ? "text-primary" : "text-muted-foreground")}>
-              <Icon className="size-5" /> {t.label}
+              <span className="relative">
+                <Icon className="size-5" />
+                {!!t.badge && <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">{t.badge}</span>}
+              </span>
+              {t.label}
             </Link>
           );
         })}
         <button onClick={() => setOpen(true)} className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-muted-foreground">
           <Menu className="size-5" /> Menu
-          {pendingRecruits > 0 && <span className="absolute top-1.5 right-[30%] size-2 rounded-full bg-gold-500" />}
+          {badges.recruits > 0 && <span className="absolute top-1.5 right-[30%] size-2 rounded-full bg-gold-500" />}
         </button>
       </nav>
       {open && (
@@ -125,7 +132,7 @@ export function MobileTabBar({ base, pendingRecruits }: { base: string; pendingR
               <Brand sub="Monitoring" />
               <button onClick={() => setOpen(false)} className="rounded-lg p-2 text-white/70 hover:bg-white/10" aria-label="Close menu"><X className="size-5" /></button>
             </div>
-            <NavList base={base} pendingRecruits={pendingRecruits} onNavigate={() => setOpen(false)} />
+            <NavList base={base} badges={badges} onNavigate={() => setOpen(false)} />
             <Link href={`${base}/account`} onClick={() => setOpen(false)} className="mt-6 flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-white/70 hover:bg-white/8 hover:text-white">
               <UserCircle2 className="size-4" /> My account
             </Link>
