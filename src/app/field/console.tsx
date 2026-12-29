@@ -37,7 +37,9 @@ type PhotoItem = { id: string; kind: string; comment: string | null; at: string 
 
 const OUTBOX = "fm_outbox";
 const UPDATE_EVERY_MIN = 10;
-const time = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+// Pinned to Lagos so the server (UTC on Railway) and the phone print the same time.
+const TIME_FMT = { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" } as const;
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-NG", TIME_FMT);
 
 function readOutbox(): ReportInput[] {
   try {
@@ -806,7 +808,7 @@ function CountChart({ history }: { history: Entry[] }) {
   const y = (v: number) => T + (1 - v / max) * (H - T - B);
   const line = (k: "f" | "a") => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
   const end = pts[pts.length - 1];
-  const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-NG", { hour: "2-digit", minute: "2-digit" });
+  const hhmm = (t: number) => new Date(t).toLocaleTimeString("en-NG", TIME_FMT);
   return (
     <div className="card p-4">
       <div className="flex items-center justify-between">
