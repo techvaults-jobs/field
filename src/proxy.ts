@@ -5,6 +5,20 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(req: NextRequest) {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   const { pathname } = req.nextUrl;
+
+  // Links pasted into WhatsApp or SMS often pick up the punctuation after
+  // them ("…/field):" or "…/field."), which phones then open as a 404.
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {}
+  const clean = decoded.replace(/[)\]}>:;.,!?'"*]+$/, "");
+  if (clean !== decoded) {
+    const url = req.nextUrl.clone();
+    url.pathname = clean || "/";
+    return NextResponse.redirect(url, 308);
+  }
+
   const apps = [
     { host: process.env.FIELD_HOST?.toLowerCase(), prefix: "/field", other: "/monitor" },
     { host: process.env.MONITOR_HOST?.toLowerCase(), prefix: "/monitor", other: "/field" },
