@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -21,14 +21,26 @@ export async function savePhoto(file: File): Promise<{ fileName: string; mime: s
     (ext === "png" && sig[0] === 0x89 && sig.toString("ascii", 1, 4) === "PNG") ||
     (ext === "webp" && sig.toString("ascii", 0, 4) === "RIFF" && sig.toString("ascii", 8, 12) === "WEBP");
   if (!ok) throw new Error("That file is not a valid picture");
-  await mkdir(dir(), { recursive: true });
-  const fileName = `${randomUUID()}.${ext}`;
-  await writeFile(path.join(/* turbopackIgnore: true */ dir(), fileName), bytes);
-  return { fileName, mime: file.type, size: bytes.length };
+  return storePhotoBytes(bytes, file.type);
 }
 
+/** Writes already-checked picture bytes under a fresh name. */
+export async function storePhotoBytes(bytes: Buffer, mime: string) {
+  await mkdir(dir(), { recursive: true });
+  const fileName = `${randomUUID()}.${ALLOWED[mime]}`;
+  await writeFile(path.join(/* turbopackIgnore: true */ dir(), fileName), bytes);
+  return { fileName, mime, size: bytes.length };
+}
+
+// fileName comes from the database, but guard against traversal anyway.
+const SAFE_NAME = /^[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
 export async function readPhoto(fileName: string) {
-  // fileName comes from the database, but guard against traversal anyway.
-  if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(fileName)) throw new Error("bad name");
+  if (!SAFE_NAME.test(fileName)) throw new Error("bad name");
   return readFile(path.join(/* turbopackIgnore: true */ dir(), fileName));
+}
+
+export async function deletePhotoFile(fileName: string) {
+  if (!SAFE_NAME.test(fileName)) return;
+  await unlink(path.join(/* turbopackIgnore: true */ dir(), fileName)).catch(() => {});
 }

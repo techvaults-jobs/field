@@ -2,15 +2,22 @@ import { ApcMark } from "@/components/apc-flag";
 import { MobileTabBar, Sidebar } from "@/components/monitor-nav";
 import { UserMenu } from "@/components/user-menu";
 import { requireAdmin } from "@/lib/auth";
+import { DEMO_PHONE_PREFIX } from "@/lib/demo";
 import { prisma } from "@/lib/db";
 import { getBase } from "@/lib/hosts";
+import { FlaskConical } from "lucide-react";
+import Link from "next/link";
 import { logoutAdmin } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 export default async function MonitorShell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [base, pending] = await Promise.all([getBase("monitor"), prisma.recruit.count({ where: { status: "PENDING" } })]);
+  const [base, pending, demo] = await Promise.all([
+    getBase("monitor"),
+    prisma.recruit.count({ where: { status: "PENDING" } }),
+    prisma.agent.count({ where: { phone: { startsWith: DEMO_PHONE_PREFIX } } }),
+  ]);
   return (
     <div className="min-h-dvh lg:flex">
       <Sidebar base={base} pendingRecruits={pending} />
@@ -23,6 +30,11 @@ export default async function MonitorShell({ children }: { children: React.React
           <p className="hidden text-sm text-muted-foreground lg:block">House of Representatives · Oshodi–Isolo Federal Constituency I · 16 January 2027</p>
           <UserMenu name={admin.name} email={admin.email} role={admin.role} accountHref={`${base}/account`} logout={logoutAdmin} />
         </header>
+        {demo > 0 && (
+          <Link href={`${base}/demo`} className="flex items-center justify-center gap-2 bg-gold-500 px-4 py-1.5 text-center text-xs font-semibold text-brand-950 hover:bg-gold-400">
+            <FlaskConical className="size-3.5 shrink-0" /> Demo data is loaded. These figures are made up, not real results.
+          </Link>
+        )}
         <main className="motion-page p-4 pb-24 lg:p-8">{children}</main>
       </div>
       <MobileTabBar base={base} pendingRecruits={pending} />
