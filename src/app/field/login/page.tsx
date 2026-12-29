@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
+import { InstallApp } from "@/components/install-app";
 import { currentAgent } from "@/lib/auth";
 import { getBase } from "@/lib/hosts";
 import standing from "../../../../public/images/shanana-standing.webp";
@@ -28,6 +29,7 @@ export default async function AgentLogin() {
       }
     >
       <LoginForm />
+      <InstallApp variant="button" className="mt-4 w-full" />
     </AuthShell>
   );
 }

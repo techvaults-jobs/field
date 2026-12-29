@@ -50,7 +50,7 @@ function plan(u: Unit): Step[] {
   const registered = Math.round((u.registered2023 ?? 350 + r() * 450) * (1.02 + r() * 0.08));
   const accredited = Math.round(registered * (0.22 + r() * 0.24));
   // About one unit in twenty-five reports over-voting, so the flags show up.
-  const votesCast = r() < 0.04 ? accredited + 6 + Math.floor(r() * 20) : accredited - Math.floor(r() * 4);
+  const votesCast = r() < 0.04 ? accredited + 6 + Math.floor(r() * 20) : Math.max(0, accredited - Math.floor(r() * 4));
   const rejected = Math.round(votesCast * (0.005 + r() * 0.025));
   const valid = votesCast - rejected;
   const share = Math.min(0.88, Math.max(0.3, 0.5 + ward() * 0.2 + (r() - 0.5) * 0.3));
