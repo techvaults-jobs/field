@@ -40,7 +40,7 @@ export function DemoControls({ loaded }: { loaded: boolean }) {
           <form action={restart.action}>
             <Button variant="outline" disabled={busy}><RotateCcw className="size-4" /> {restart.pending ? "Restarting…" : "Restart the demo day"}</Button>
           </form>
-          <form action={remove.action} onSubmit={(e) => { if (!confirm("Remove every demo agent, report, photo and recruit? Real data is not touched.")) e.preventDefault(); }}>
+          <form action={remove.action} onSubmit={(e) => { if (!confirm("Remove every demo agent, report, photo and concern? Real data is not touched.")) e.preventDefault(); }}>
             <Button variant="destructive" disabled={busy}><Trash2 className="size-4" /> {remove.pending ? "Removing…" : "Remove all demo data"}</Button>
           </form>
         </div>

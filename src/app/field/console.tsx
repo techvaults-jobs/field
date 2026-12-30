@@ -29,7 +29,7 @@ import { fmt, type Figures } from "@/lib/figures";
 import { queuedPhotos, queuePhoto, removePhoto } from "@/lib/photo-outbox";
 import { cn } from "@/lib/utils";
 import { markAnnouncementsRead, replyAsAgent, submitConcern, submitPhoto, submitReport, type ConcernInput, type ReportInput } from "./actions";
-import { ConcernForm, ContactList, InboxPanel, MyConcerns, QuickActions, UrgentOverlay, type ConcernItem, type Contact, type InboxItem } from "./messages";
+import { ConcernWizard, ContactList, InboxPanel, MyConcerns, QuickActions, Sheet, UrgentOverlay, type ConcernItem, type Contact, type InboxItem } from "./messages";
 
 type Unit = Figures & { isFinal: boolean; lastReportAt: string | null };
 type PhotoItem = { id: string; kind: string; comment: string | null; at: string };
@@ -94,7 +94,8 @@ function ago(iso: string | null, now: number | null) {
   return min < 1 ? "Sent just now" : min < 60 ? `Sent ${min} min ago` : `Sent at ${time(iso)}`;
 }
 
-type Tab = "count" | "photo" | "inbox" | "concern";
+type Tab = "count" | "photo";
+type Panel = null | "inbox" | "concern" | "concerns";
 type SendFn = (f: Partial<Figures>, extra?: { isFinal?: boolean; note?: string | null }) => Promise<boolean>;
 
 type Props = { unit: Unit; photos: PhotoItem[]; inbox: InboxItem[]; concerns: ConcernItem[]; contacts: Contact[]; pushKey: string | null };
@@ -105,6 +106,8 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   const online = useOnline();
   const [acked, setAcked] = useState<string[]>([]);
   const [tab, setTab] = useState<Tab>(unit.isFinal ? "photo" : "count");
+  const [sheet, setSheet] = useState<Panel>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [queued, setQueued] = useState({ reports: 0, photos: 0 });
   const [photoKind, setPhotoKind] = useState("GENERAL");
   const flushing = useRef(false);
@@ -207,8 +210,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
     const fromHash = () => {
       const h = location.hash.slice(1);
       if (h === "inbox" || h === "concern") {
-        setTab(h);
-        requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        setSheet(h === "inbox" ? "inbox" : "concerns");
         window.history.replaceState(null, "", location.pathname + location.search);
       }
     };
@@ -226,10 +228,10 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
     (e) => {
       if (e.type === "announcement") {
         alertSound(e.priority === "URGENT");
-        if (e.priority !== "URGENT") toast.info(e.title, { description: e.body, action: { label: "Open", onClick: () => go("inbox") } });
+        if (e.priority !== "URGENT") toast.info(e.title, { description: e.body, action: { label: "Open", onClick: () => setSheet("inbox") } });
       } else if (e.type === "concern") {
         alertSound();
-        toast.info(e.action === "message" ? "Situation room replied" : "Update on your concern", { description: e.body, action: { label: "Open", onClick: () => go("concern") } });
+        toast.info(e.action === "message" ? "Situation room replied" : "Update on your concern", { description: e.body, action: { label: "Open", onClick: () => setSheet("concerns") } });
       }
       router.refresh();
     },
@@ -242,10 +244,10 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   // Opening the inbox marks what is on screen as read.
   const unreadKey = unread.map((m) => m.id).join(",");
   useEffect(() => {
-    if (tab !== "inbox" || !unreadKey) return;
+    if (sheet !== "inbox" || !unreadKey) return;
     const t = setTimeout(() => markAnnouncementsRead(unreadKey.split(",")).then(() => router.refresh()).catch(() => {}), 1200);
     return () => clearTimeout(t);
-  }, [tab, unreadKey, router]);
+  }, [sheet, unreadKey, router]);
 
   async function ackUrgent(id: string) {
     setAcked((a) => [...a, id]);
@@ -283,6 +285,7 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
   }
 
   const hasSheet = photos.some((p) => p.kind === "RESULT_SHEET");
+  const openConcerns = concerns.filter((c) => c.status !== "RESOLVED").length;
   const waiting = queued.reports + queued.photos;
 
   return (
@@ -302,7 +305,17 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
           </div>
         )}
         <NextStep unit={unit} now={now} hasSheet={hasSheet} go={go} />
-        <QuickActions unread={unread.length} openConcerns={concerns.filter((c) => c.status !== "RESOLVED").length} go={go} />
+        <QuickActions unread={unread.length} go={(t) => setSheet(t)} />
+        {concerns.length > 0 && (
+          <button onClick={() => setSheet("concerns")} className="card flex w-full items-center gap-3 p-3.5 text-left active:scale-[0.99]">
+            <ShieldAlert className="size-5 shrink-0 text-danger" />
+            <span className="min-w-0 flex-1 text-sm">
+              <b>Your concerns</b>
+              <span className="text-muted-foreground"> · {openConcerns ? `${openConcerns} still open` : "all resolved"}</span>
+            </span>
+            <span className="text-sm font-bold text-primary">View</span>
+          </button>
+        )}
         <PushToggle app="field" publicKey={pushKey} variant="card" />
         <InstallApp />
       </div>
@@ -310,21 +323,28 @@ export function FieldConsole({ unit, photos, inbox, concerns, contacts, pushKey 
       <div ref={panel} className="scroll-mt-2 px-4 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
         {tab === "count" && <LiveCount key={`${unit.votesFor}-${unit.votesAgainst}`} unit={unit} send={send} />}
         {tab === "photo" && <IReport kind={photoKind} setKind={setPhotoKind} photos={photos} saveOffline={savePhotoOffline} onSent={() => router.refresh()} />}
-        {tab === "inbox" && (
-          <div className="space-y-3">
-            <PanelTitle Icon={Bell} title="Messages" body="Instructions and updates from the situation room. New ones arrive instantly." />
-            <InboxPanel items={inbox} />
-          </div>
-        )}
-        {tab === "concern" && (
-          <div className="space-y-4">
-            <PanelTitle Icon={ShieldAlert} title="Raise a concern" body="Tell the situation room what is wrong at your unit. They can escalate it to the police, INEC or party lawyers." />
-            <ConcernForm onSend={sendConcern} />
-            <ContactList contacts={contacts} />
-            <MyConcerns concerns={concerns} onReply={reply} />
-          </div>
-        )}
       </div>
+
+      {sheet === "inbox" && (
+        <Sheet title="Messages" Icon={Bell} onClose={closeSheet}>
+          <p className="mb-3 text-sm text-muted-foreground">Instructions from the situation room. New ones arrive by themselves.</p>
+          <InboxPanel items={inbox} />
+        </Sheet>
+      )}
+      {sheet === "concern" && (
+        <Sheet title="Raise a concern" Icon={ShieldAlert} tone="danger" onClose={closeSheet}>
+          <ConcernWizard onSend={sendConcern} onDone={() => setSheet("concerns")} />
+        </Sheet>
+      )}
+      {sheet === "concerns" && (
+        <Sheet title="Your concerns" Icon={ShieldAlert} tone="danger" onClose={closeSheet}>
+          <div className="space-y-4">
+            <button onClick={() => setSheet("concern")} className="btn h-14 w-full rounded-2xl bg-danger text-lg text-white"><ShieldAlert className="size-5" /> Raise a new concern</button>
+            <MyConcerns concerns={concerns} onReply={reply} />
+            <ContactList contacts={contacts} />
+          </div>
+        </Sheet>
+      )}
 
       <TabBar tab={tab} setTab={(t) => go(t)} />
     </div>

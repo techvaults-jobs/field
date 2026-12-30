@@ -108,34 +108,6 @@ export async function submitPhoto(_: FormState, form: FormData): Promise<FormSta
   return { ok: "Picture sent. Thank you." };
 }
 
-export async function submitRecruit(_: FormState, form: FormData): Promise<FormState> {
-  if (rateLimited(`recruit:${await clientIp()}`, 10, 60 * 60_000)) return { error: "Too many sign-ups from this network. Try later." };
-  const name = String(form.get("name") ?? "").trim();
-  const phone = normalisePhone(String(form.get("phone") ?? ""));
-  const wardId = String(form.get("wardId") ?? "");
-  const pollingUnitId = String(form.get("pollingUnitId") ?? "") || null;
-  if (name.length < 3) return { error: "Enter your full name." };
-  if (!phone) return { error: "Enter a valid Nigerian phone number." };
-  const ward = await prisma.ward.findUnique({ where: { id: wardId } });
-  if (!ward) return { error: "Choose your ward." };
-  if (pollingUnitId && !(await prisma.pollingUnit.findFirst({ where: { id: pollingUnitId, wardId } })))
-    return { error: "Choose a polling unit in that ward." };
-  const already = await prisma.recruit.findFirst({ where: { phone, status: "PENDING" } });
-  if (already) return { ok: "You have already signed up. A coordinator will call you." };
-  await prisma.recruit.create({
-    data: {
-      name: name.slice(0, 120),
-      phone,
-      wardId,
-      pollingUnitId,
-      votesHere: form.get("votesHere") === "on",
-      hasPvc: form.get("hasPvc") === "on",
-      note: String(form.get("note") ?? "").trim().slice(0, 500) || null,
-    },
-  });
-  return { ok: "Thank you! A campaign coordinator will call you to confirm." };
-}
-
 const concernSchema = z.object({
   clientId: z.string().uuid(),
   category: z.enum(["VIOLENCE", "BALLOT_SNATCHING", "VOTE_BUYING", "INTIMIDATION", "BVAS_FAILURE", "MATERIALS", "OFFICIALS_ABSENT", "OTHER"]),

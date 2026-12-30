@@ -115,7 +115,7 @@ export function sampleLogins(take = 8) {
   });
 }
 
-/** Adds demo agents (one shared PIN, returned once), recruits and a day of activity. */
+/** Adds demo agents (one shared PIN, returned once) and a day of activity. */
 export function loadDemo(): Promise<{ pin: string }> {
   return exclusive(async () => {
     if (await prisma.agent.count({ where: demoAgents })) throw new Error("Demo data is already loaded.");
@@ -130,20 +130,16 @@ export function loadDemo(): Promise<{ pin: string }> {
     const staffed: string[] = [];
     let n = 0;
     const agents = [];
-    const recruits = [];
     for (const u of units) {
       n++;
       const name = `${pick(r, FIRST)} ${pick(r, LAST)}`;
-      // Most units get an agent; the rest are left for the recruiting screen.
+      // Most units get an agent; the rest show as "no agent yet".
       if (r() < 0.82) {
         agents.push({ name, phone: DEMO_PHONE_PREFIX + String(n).padStart(4, "0"), pinHash, pollingUnitId: u.id });
         staffed.push(u.id);
-      } else if (r() < 0.45) {
-        recruits.push({ name, phone: DEMO_PHONE_PREFIX + String(5000 + n), wardId: u.wardId, pollingUnitId: u.id, votesHere: r() < 0.7, hasPvc: r() < 0.9 });
       }
     }
     await prisma.agent.createMany({ data: agents });
-    await prisma.recruit.createMany({ data: recruits });
     await backfill(staffed);
     return { pin };
   });

@@ -5,6 +5,7 @@ import {
   Ban,
   Bell,
   CheckCheck,
+  ChevronLeft,
   ChevronRight,
   Cpu,
   Hand,
@@ -17,6 +18,7 @@ import {
   UserX,
   Banknote,
   HelpCircle,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -50,10 +52,10 @@ export const CATEGORIES: { id: string; label: string; Icon: LucideIcon }[] = [
 const CAT_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 
 const SEVERITIES = [
-  { id: "LOW", label: "Low", hint: "Can wait", cls: "border-border text-foreground", on: "border-foreground bg-muted" },
-  { id: "MEDIUM", label: "Medium", hint: "Needs attention", cls: "border-border text-warning", on: "border-warning bg-warning-soft" },
-  { id: "HIGH", label: "High", hint: "Act quickly", cls: "border-border text-against", on: "border-against bg-danger-soft" },
-  { id: "CRITICAL", label: "Danger now", hint: "Lives or ballots", cls: "border-border text-danger", on: "border-danger bg-danger text-white" },
+  { id: "LOW", label: "Small problem", hint: "It can wait", big: "border-border bg-card text-foreground", dot: "bg-muted-foreground" },
+  { id: "MEDIUM", label: "Needs attention", hint: "Someone should look at it soon", big: "border-warning/40 bg-warning-soft text-warning", dot: "bg-warning" },
+  { id: "HIGH", label: "Serious", hint: "Act quickly", big: "border-against/40 bg-danger-soft text-against", dot: "bg-against" },
+  { id: "CRITICAL", label: "Danger now", hint: "People or ballots at risk right now", big: "border-danger bg-danger text-white", dot: "bg-white" },
 ];
 
 const STATUS: Record<string, { label: string; cls: string }> = {
@@ -64,7 +66,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 /** Two big tiles under the next step: messages and raising a concern. */
-export function QuickActions({ unread, openConcerns, go }: { unread: number; openConcerns: number; go: (t: "inbox" | "concern") => void }) {
+export function QuickActions({ unread, go }: { unread: number; go: (t: "inbox" | "concern") => void }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <button onClick={() => go("inbox")} className="card relative flex items-center gap-3 p-3.5 text-left active:scale-[0.98]">
@@ -81,7 +83,7 @@ export function QuickActions({ unread, openConcerns, go }: { unread: number; ope
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15"><ShieldAlert className="size-5" /></span>
         <span className="min-w-0">
           <span className="block text-sm font-bold">Raise a concern</span>
-          <span className="block text-xs text-white/80">{openConcerns ? `${openConcerns} open` : "Trouble at your unit"}</span>
+          <span className="block text-xs text-white/80">Tap if there is trouble</span>
         </span>
       </button>
     </div>
@@ -156,55 +158,146 @@ export function ContactList({ contacts }: { contacts: Contact[] }) {
   );
 }
 
-export function ConcernForm({ onSend }: { onSend: (c: { category: string; severity: string; body: string }) => Promise<boolean> }) {
+/** Full-screen panel for messages and concerns, so the dashboard stays simple. */
+export function Sheet({ title, Icon, tone = "brand", onClose, children }: { title: string; Icon: LucideIcon; tone?: "brand" | "danger"; onClose: () => void; children: React.ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    close.current?.focus();
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", esc);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col bg-background" role="dialog" aria-modal="true" aria-label={title}>
+      <div className={cn("mx-auto flex w-full max-w-lg items-center gap-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 text-white", tone === "danger" ? "bg-danger" : "bg-brand-900")}>
+        <Icon className="size-6 shrink-0" />
+        <h2 className="min-w-0 flex-1 truncate text-lg font-bold">{title}</h2>
+        <button ref={close} onClick={onClose} className="flex h-11 items-center gap-1.5 rounded-xl bg-white/15 px-3.5 text-sm font-bold active:scale-95">
+          <X className="size-5" /> Close
+        </button>
+      </div>
+      <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">{children}</div>
+    </div>
+  );
+}
+
+type ConcernDraft = { category: string; severity: string; body: string };
+
+/**
+ * Raising a concern one question at a time: what is happening, how serious,
+ * then a few words (optional) and send. Big targets, nothing to scroll past.
+ */
+export function ConcernWizard({ onSend, onDone }: { onSend: (c: ConcernDraft) => Promise<boolean>; onDone: () => void }) {
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [category, setCategory] = useState<string | null>(null);
-  const [severity, setSeverity] = useState("MEDIUM");
+  const [severity, setSeverity] = useState<string | null>(null);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
-  const ready = category && body.trim().length >= 3;
+  const cat = CATEGORIES.find((c) => c.id === category);
+  const sev = SEVERITIES.find((x) => x.id === severity);
 
   async function submit() {
-    if (!ready) return;
+    if (!category || !severity) return;
     setBusy(true);
-    if (await onSend({ category: category!, severity, body: body.trim() })) {
-      setCategory(null);
-      setSeverity("MEDIUM");
-      setBody("");
-    }
+    // Describing it is optional: a non-reader can still send with two taps.
+    const text = body.trim().length >= 3 ? body.trim() : `${cat?.label ?? "Problem"} (no details typed)`;
+    const ok = await onSend({ category, severity, body: text });
     setBusy(false);
+    if (ok) setStep(4);
   }
 
+  if (step === 4)
+    return (
+      <div className="py-10 text-center">
+        <span className="mx-auto grid size-20 place-items-center rounded-full bg-success-soft text-success"><CheckCheck className="size-10" /></span>
+        <h3 className="mt-4 text-2xl font-extrabold text-brand-900">Sent. Help has been alerted.</h3>
+        <p className="mx-auto mt-2 max-w-xs text-muted-foreground">The situation room will reply here. Stay safe. If anyone is in danger, call 112 now.</p>
+        <a href="tel:112" className="btn mt-6 h-14 w-full rounded-2xl bg-danger text-lg text-white"><Phone className="size-5" /> Call 112</a>
+        <button onClick={onDone} className="btn-ghost mt-3 h-14 w-full rounded-2xl text-lg">Done</button>
+      </div>
+    );
+
   return (
-    <div className="card space-y-4 p-4">
-      <div>
-        <p className="label">1. What is happening?</p>
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="What is happening">
-          {CATEGORIES.map(({ id, label, Icon }) => (
-            <button key={id} type="button" role="radio" aria-checked={category === id} onClick={() => setCategory(id)} className={cn("flex items-center gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold transition-colors", category === id ? "border-danger bg-danger-soft text-danger" : "border-border bg-card text-foreground")}>
-              <Icon className="size-4 shrink-0" /> {label}
-            </button>
-          ))}
+    <div className="space-y-4">
+      <ol className="grid grid-cols-3 gap-1.5" aria-label={`Step ${step} of 3`}>
+        {[1, 2, 3].map((n) => <li key={n} className={cn("h-1.5 rounded-full", n <= step ? "bg-danger" : "bg-foreground/10")} />)}
+      </ol>
+
+      {step > 1 && (
+        <button onClick={() => setStep((s) => (s - 1) as 1 | 2)} className="flex items-center gap-1 text-sm font-semibold text-muted-foreground">
+          <ChevronLeft className="size-4" /> Back
+        </button>
+      )}
+
+      {step === 1 && (
+        <div>
+          <h3 className="text-xl font-extrabold text-brand-900">What is happening?</h3>
+          <p className="mb-3 text-sm text-muted-foreground">Tap one.</p>
+          <div className="grid grid-cols-2 gap-2.5">
+            {CATEGORIES.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                onClick={() => {
+                  setCategory(id);
+                  setStep(2);
+                }}
+                className={cn("flex min-h-24 flex-col items-start justify-between gap-2 rounded-2xl border-2 p-3.5 text-left font-bold active:scale-[0.97]", category === id ? "border-danger bg-danger-soft text-danger" : "border-border bg-card text-foreground")}
+              >
+                <Icon className="size-7 text-danger" />
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <div>
-        <p className="label">2. How serious?</p>
-        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="How serious">
-          {SEVERITIES.map((s) => (
-            <button key={s.id} type="button" role="radio" aria-checked={severity === s.id} onClick={() => setSeverity(s.id)} className={cn("rounded-xl border-2 px-1 py-2 text-center transition-colors", severity === s.id ? s.on : s.cls)}>
-              <span className="block text-xs font-bold">{s.label}</span>
-              <span className="block text-[10px] leading-tight opacity-75">{s.hint}</span>
-            </button>
-          ))}
+      )}
+
+      {step === 2 && (
+        <div>
+          <h3 className="text-xl font-extrabold text-brand-900">How serious is it?</h3>
+          <p className="mb-3 text-sm text-muted-foreground">{cat?.label}. Tap one.</p>
+          <div className="space-y-2.5">
+            {[...SEVERITIES].reverse().map((x) => (
+              <button
+                key={x.id}
+                onClick={() => {
+                  setSeverity(x.id);
+                  setStep(3);
+                }}
+                className={cn("flex w-full items-center gap-3 rounded-2xl border-2 p-4 text-left active:scale-[0.98]", x.big)}
+              >
+                <span className={cn("size-4 shrink-0 rounded-full", x.dot)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-extrabold">{x.label}</span>
+                  <span className="block text-sm opacity-80">{x.hint}</span>
+                </span>
+                <ChevronRight className="size-5 opacity-60" />
+              </button>
+            ))}
+          </div>
+          <a href="tel:112" className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-danger-soft py-3 text-sm font-bold text-danger"><Phone className="size-4" /> Someone in danger? Call 112 now</a>
         </div>
-        {severity === "CRITICAL" && <p className="mt-2 text-xs font-semibold text-danger">If anyone is in danger, also call 112 now (button below).</p>}
-      </div>
-      <div>
-        <label className="label" htmlFor="concern-body">3. Describe it in a few words</label>
-        <textarea id="concern-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={3} placeholder="Who, what, how many people…" className="input" />
-      </div>
-      <button onClick={submit} disabled={!ready || busy} className="btn h-14 w-full rounded-2xl bg-danger text-lg text-white hover:bg-danger/90 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100">
-        <ShieldAlert className="size-5" /> {busy ? "Sending…" : ready ? "Send to situation room" : "Choose what happened and describe it"}
-      </button>
+      )}
+
+      {step === 3 && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <span className="rounded-full bg-danger-soft px-3 py-1 text-sm font-bold text-danger">{cat?.label}</span>
+            <span className="rounded-full bg-muted px-3 py-1 text-sm font-bold">{sev?.label}</span>
+          </div>
+          <div>
+            <label htmlFor="concern-body" className="text-xl font-extrabold text-brand-900">Say what you see</label>
+            <p className="mb-2 text-sm text-muted-foreground">A few words help: who, what, how many people. You can also skip this.</p>
+            <textarea id="concern-body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={1000} rows={4} placeholder="e.g. 10 boys with sticks chasing voters" className="input text-base" />
+          </div>
+          <button onClick={submit} disabled={busy} className="btn h-16 w-full rounded-2xl bg-danger text-lg text-white hover:bg-danger/90 disabled:opacity-70">
+            <Send className="size-5" /> {busy ? "Sending…" : "Send to situation room"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

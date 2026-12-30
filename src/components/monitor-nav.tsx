@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Download, FileUp, FlaskConical, LayoutDashboard, Megaphone, ShieldAlert, MapPin, Menu, ShieldCheck, UserCircle2, UserPlus, Users, X, type LucideIcon } from "lucide-react";
+import { Camera, Download, FileUp, FlaskConical, LayoutDashboard, Megaphone, ShieldAlert, MapPin, Menu, ShieldCheck, UserCircle2, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import { Brand } from "@/components/brand";
 import { cn } from "@/lib/utils";
 
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean; badge?: number; alert?: boolean };
-export type Badges = { recruits: number; concerns: number };
+export type Badges = { concerns: number };
 
 function items(base: string, badges: Badges): { group: string; items: Item[] }[] {
   return [
@@ -27,7 +27,6 @@ function items(base: string, badges: Badges): { group: string; items: Item[] }[]
       items: [
         { href: `${base}/agents`, label: "Agents", icon: Users, exact: true },
         { href: `${base}/agents/import`, label: "Import agents", icon: FileUp },
-        { href: `${base}/recruits`, label: "Recruits", icon: UserPlus, badge: badges.recruits },
         { href: `${base}/team`, label: "Team", icon: ShieldCheck },
         { href: `${base}/demo`, label: "Demo data", icon: FlaskConical },
       ],
@@ -121,7 +120,6 @@ export function MobileTabBar({ base, badges }: { base: string; badges: Badges })
         })}
         <button onClick={() => setOpen(true)} className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-muted-foreground">
           <Menu className="size-5" /> Menu
-          {badges.recruits > 0 && <span className="absolute top-1.5 right-[30%] size-2 rounded-full bg-gold-500" />}
         </button>
       </nav>
       {open && (

@@ -1,4 +1,4 @@
-import { Camera, CheckCircle2, ClipboardList, Clock, Mail, MapPin, Phone, ShieldCheck, Smartphone, UserPlus, Users, Vote, WifiOff } from "lucide-react";
+import { Bell, Camera, CheckCircle2, Clock, KeyRound, Mail, MapPin, Phone, ShieldAlert, Smartphone, Vote, WifiOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ApcFlag, ApcMark } from "@/components/apc-flag";
@@ -43,25 +43,31 @@ async function loadStats() {
 }
 
 const REPORTS = [
-  { icon: ClipboardList, title: "Registered voters", body: "Copy the total from the INEC register pasted at your unit when you arrive." },
-  { icon: Users, title: "Accredited voters", body: "How many people BVAS has accredited, updated as the morning goes on." },
-  { icon: Vote, title: "Live count", body: "Votes for Shanana and against, every 5–10 minutes. The latest number counts." },
-  { icon: CheckCircle2, title: "Total votes cast", body: "Everyone who has actually voted at your unit, all parties together." },
-  { icon: Camera, title: "I-Report", body: "A picture and a short comment: queues, materials, incidents, anything we must see." },
-  { icon: ShieldCheck, title: "Final result", body: "The figures from the signed EC8A result sheet, with a clear picture of it." },
+  { icon: Vote, title: "Live count", body: "Votes for Shanana and against. Tap + to add votes, then press Send every 5–10 minutes." },
+  { icon: CheckCircle2, title: "Final count", body: "When counting ends, tick “final count” and send the numbers from the result sheet." },
+  { icon: Camera, title: "I-Report", body: "Take a picture, add a few words, send. Queues, materials, the signed result sheet." },
+  { icon: ShieldAlert, title: "Raise a concern", body: "Trouble at your unit? Tap the red button, pick what is happening and send. Help is alerted at once." },
+  { icon: Bell, title: "Messages", body: "Instructions from the situation room arrive on your phone instantly, even when the app is closed." },
+  { icon: Phone, title: "Emergency calls", body: "Police, INEC and party contacts are one tap away inside the app." },
 ];
 
 const DAY = [
-  { time: "7:30am", title: "Arrive and set up", body: "Sign in on your phone. Send the registered voters figure from the INEC poster." },
-  { time: "8:30am", title: "Accreditation & voting", body: "Send accredited numbers and the running count for and against, every 5–10 minutes." },
-  { time: "All day", title: "I-Report", body: "Anything unusual? Take a picture, add a comment, send. The back office sees it at once." },
-  { time: "After count", title: "Final result", body: "Copy the EC8A figures, confirm, and send a picture of the signed sheet." },
+  { time: "7:30am", title: "Arrive and sign in", body: "Open the app on your phone and sign in with your phone number and PIN." },
+  { time: "Voting", title: "Watch and report", body: "Anything unusual? Send an I-Report picture or raise a concern with the red button." },
+  { time: "Counting", title: "Send the count", body: "Send votes for and against every 5–10 minutes. The latest number counts." },
+  { time: "After count", title: "Final count and result sheet", body: "Tick “final count”, send, then take a clear picture of the signed result sheet." },
+];
+
+const ACCESS = [
+  { title: "The campaign registers you", body: "Your ward coordinator adds you to the system for your polling unit. There is no public sign-up." },
+  { title: "You receive your PIN", body: "You get the app link, your phone number and a private 6-digit PIN by WhatsApp or SMS." },
+  { title: "Sign in and install", body: "Open the link, sign in, and tap “Install” so the app sits on your home screen." },
 ];
 
 /**
  * Public front door of field.honshanana.com: introduces the tool in the
- * campaign's own look, sends agents to sign in and recruits volunteers for
- * units that still have no agent. Not indexed (see robots + headers).
+ * campaign's own look and sends agents to sign in. Agent accounts are only
+ * created by the back office. Not indexed (see robots + headers).
  */
 export async function Landing({ base, monitorHref }: { base: string; monitorHref?: string }) {
   const s = await loadStats();
@@ -88,11 +94,10 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
           <nav className="hidden items-center gap-7 text-sm font-medium text-white/80 lg:flex">
             <a href="#report" className="hover:text-white">What you report</a>
             <a href="#election-day" className="hover:text-white">Election day</a>
-            <a href="#volunteer" className="hover:text-white">Volunteer</a>
+            <a href="#access" className="hover:text-white">Getting your PIN</a>
             {monitorHref && <a href={monitorHref} className="hover:text-white">Back office</a>}
           </nav>
           <div className="flex items-center gap-2">
-            <Link href={`${base}/join`} className={cn(buttonVariants({ variant: "outline-light", size: "sm" }), "hidden sm:inline-flex")}>Become an agent</Link>
             <Link href={`${base}/login`} className={buttonVariants({ variant: "brand", size: "sm" })}>Agent sign in</Link>
           </div>
         </div>
@@ -122,9 +127,9 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
               <Link href={`${base}/login`} className={buttonVariants({ variant: "brand", size: "xl" })}>
                 <Smartphone className="size-5" /> Agent sign in
               </Link>
-              <Link href={`${base}/join`} className={buttonVariants({ variant: "outline-light", size: "xl" })}>
-                <UserPlus className="size-5" /> Volunteer as agent
-              </Link>
+              <a href="#access" className={buttonVariants({ variant: "outline-light", size: "xl" })}>
+                <KeyRound className="size-5" /> How to get your PIN
+              </a>
             </div>
             <Countdown className="mt-10 max-w-md" />
           </div>
@@ -172,8 +177,8 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
       <section id="report" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold tracking-[0.2em] text-gold-500 uppercase">From your polling unit</p>
-          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-900 sm:text-4xl">Six things the situation room needs from you</h2>
-          <p className="mt-3 text-muted-foreground">Big buttons, works on any smartphone, and keeps your reports safe when the network drops.</p>
+          <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-brand-900 sm:text-4xl">Everything you need, in one simple app</h2>
+          <p className="mt-3 text-muted-foreground">Big buttons and plain words. Works on any smartphone and keeps your reports safe when the network drops.</p>
         </div>
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {REPORTS.map(({ icon: Icon, title, body }, i) => (
@@ -256,28 +261,37 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
         </div>
       </section>
 
-      {/* Volunteer band */}
-      <section id="volunteer" className="relative isolate scroll-mt-20 overflow-hidden">
+      {/* How agents get access */}
+      <section id="access" className="relative isolate scroll-mt-20 overflow-hidden">
         <Image src={market} alt="" fill sizes="100vw" className="-z-20 object-cover" placeholder="blur" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-950/95 via-brand-900/90 to-brand-900/70" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-brand-950/95 via-brand-900/90 to-brand-900/75" />
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 text-white sm:px-6 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-bold tracking-[0.2em] text-gold-300 uppercase">Be part of the change</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">
-              {s.open} polling units still need an agent.
-            </h2>
+            <p className="text-sm font-bold tracking-[0.2em] text-gold-300 uppercase">For appointed agents only</p>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-5xl">How you get into the app</h2>
             <p className="mt-4 max-w-lg text-lg text-white/80">
-              Your voice matters. Your vote matters. Stand for Shanana at the unit where you vote, watch the count, and send the result straight to the campaign.
+              Every agent account is created by the campaign office, one per polling unit, so only trusted agents can send results.
             </p>
+            <ol className="mt-8 space-y-4">
+              {ACCESS.map((a, i) => (
+                <li key={a.title} className="flex gap-4">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gold-500 text-lg font-black text-brand-950">{i + 1}</span>
+                  <div>
+                    <p className="text-lg font-bold">{a.title}</p>
+                    <p className="text-sm text-white/75">{a.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={`${base}/join`} className={buttonVariants({ variant: "brand", size: "xl" })}>
-                <UserPlus className="size-5" /> Volunteer as agent
+              <Link href={`${base}/login`} className={buttonVariants({ variant: "brand", size: "xl" })}>
+                <Smartphone className="size-5" /> Agent sign in
               </Link>
-              <a href="https://honshanana.com/get-involved/" className={buttonVariants({ variant: "outline-light", size: "xl" })}>Other ways to help</a>
             </div>
+            <p className="mt-4 text-sm text-white/70">Forgot your PIN? Call your ward coordinator for a new one.</p>
           </div>
           <div className="card bg-white/95 p-5 text-foreground">
-            <p className="font-semibold text-brand-900">Units needing an agent, by ward</p>
+            <p className="font-semibold text-brand-900">Agents in place, by ward</p>
             <ul className="mt-4 space-y-3.5">
               {s.wards.map((w) => {
                 const pct = w.total ? Math.round(((w.total - w.open) / w.total) * 100) : 0;
@@ -285,7 +299,7 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
                   <li key={w.code}>
                     <div className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="font-medium">{w.code} · {w.name}</span>
-                      <span className="text-muted-foreground tabular-nums"><b className="text-foreground">{w.open}</b> of {w.total} open</span>
+                      <span className="text-muted-foreground tabular-nums"><b className="text-foreground">{w.total - w.open}</b> of {w.total} units</span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted" title={`${pct}% covered`}>
                       <div className="h-full rounded-full bg-for" style={{ width: `${pct}%` }} />
@@ -317,7 +331,6 @@ export async function Landing({ base, monitorHref }: { base: string; monitorHref
             <p className="text-sm font-bold tracking-wider text-gold-300 uppercase">Agents</p>
             <ul className="mt-4 space-y-2 text-sm">
               <li><Link href={`${base}/login`} className="hover:text-white">Agent sign in</Link></li>
-              <li><Link href={`${base}/join`} className="hover:text-white">Become an agent</Link></li>
               <li><a href="https://honshanana.com/election-collation/" className="hover:text-white">2023 results by unit</a></li>
               {monitorHref && <li><a href={monitorHref} className="hover:text-white">Back office</a></li>}
             </ul>

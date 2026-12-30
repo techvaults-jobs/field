@@ -5,6 +5,7 @@ import { UnitDatalist } from "@/components/unit-datalist";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { fieldUrl, getBase } from "@/lib/hosts";
+import { generatePin } from "@/lib/pin";
 import { AgentActions, NewAgentForm } from "./agent-forms";
 
 export const metadata = { title: "Agents" };
@@ -19,6 +20,16 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
     include: { pollingUnit: { include: { ward: true } }, _count: { select: { reports: true, photos: true } } },
   });
   const canEdit = admin.role === "ADMIN";
+  const wards = canEdit
+    ? await prisma.ward.findMany({
+        orderBy: { code: "asc" },
+        select: {
+          code: true,
+          name: true,
+          pollingUnits: { orderBy: { code: "asc" }, select: { code: true, name: true, _count: { select: { agents: { where: { status: "ACTIVE" } } } } } },
+        },
+      })
+    : [];
 
   return (
     <div className="space-y-5">
@@ -40,8 +51,8 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
       {canEdit && (
         <section className="card p-5">
           <h2 className="mb-1 font-semibold">Add an agent</h2>
-          <p className="mb-3 text-sm text-muted-foreground">A 6-digit PIN is created and shown once. Send it to the agent with the WhatsApp button.</p>
-          <NewAgentForm fieldUrl={url} />
+          <p className="mb-4 text-sm text-muted-foreground">Only the campaign office creates agent accounts. Choose the ward and unit, enter the agent&apos;s details, keep the suggested PIN, then send it with the WhatsApp button. The PIN is shown only once.</p>
+          <NewAgentForm fieldUrl={url} suggested={generatePin()} wards={wards.map((w) => ({ code: w.code, name: w.name, units: w.pollingUnits.map((u) => ({ code: u.code, name: u.name, agents: u._count.agents })) }))} />
         </section>
       )}
       <div className="card overflow-x-auto">

@@ -107,10 +107,9 @@ export default async function UnitDetail({ params }: { params: Promise<{ id: str
               <UserPlus className="size-8 text-muted-foreground/60" />
               <div>
                 <p className="font-medium">No agent at this unit yet</p>
-                <p className="text-xs text-muted-foreground">Approve a volunteer or add someone you trust.</p>
+                <p className="text-xs text-muted-foreground">Add the agent for this unit on the Agents page.</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <Link href={`${base}/recruits`} className="btn-ghost h-9 px-3 text-xs">Check recruits</Link>
                 <Link href={`${base}/agents`} className="btn-primary h-9 px-3 text-xs">Add agent</Link>
               </div>
             </div>

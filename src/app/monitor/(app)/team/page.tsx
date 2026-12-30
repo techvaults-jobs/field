@@ -14,7 +14,7 @@ export default async function Team() {
     <div className="max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-brand-900">Back-office team</h1>
-        <p className="text-sm text-muted-foreground"><b>Admins</b> manage agents, recruits and corrections. <b>Viewers</b> can only watch the figures.</p>
+        <p className="text-sm text-muted-foreground"><b>Admins</b> manage agents, messages and corrections. <b>Viewers</b> can only watch the figures.</p>
       </div>
       <Card>
         <CardHeader title={`People with access (${users.length})`} />

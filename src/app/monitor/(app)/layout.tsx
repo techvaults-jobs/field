@@ -16,13 +16,12 @@ export const dynamic = "force-dynamic";
 
 export default async function MonitorShell({ children }: { children: React.ReactNode }) {
   const admin = await requireAdmin();
-  const [base, pending, demo, concerns] = await Promise.all([
+  const [base, demo, concerns] = await Promise.all([
     getBase("monitor"),
-    prisma.recruit.count({ where: { status: "PENDING" } }),
     prisma.agent.count({ where: { phone: { startsWith: DEMO_PHONE_PREFIX } } }),
     prisma.concern.count({ where: { status: "OPEN" } }),
   ]);
-  const badges = { recruits: pending, concerns };
+  const badges = { concerns };
   return (
     <div className="min-h-dvh lg:flex">
       <ServiceWorker />

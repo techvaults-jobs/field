@@ -1,8 +1,9 @@
 import bcrypt from "bcryptjs";
-import { randomInt } from "node:crypto";
+import { suggestPin } from "./pin-rules";
 
-export function generatePin(): string {
-  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+/** A random PIN that avoids easy guesses such as 123456 or 111111. */
+export function generatePin(phone?: string | null): string {
+  return suggestPin(phone);
 }
 
 // A 6-digit PIN has only a million values, so hashing cost adds little; the

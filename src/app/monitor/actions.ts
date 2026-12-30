@@ -11,6 +11,7 @@ import { getBase } from "@/lib/hosts";
 import { normalisePhone } from "@/lib/phone";
 import { checkImport, MAX_IMPORT_ROWS, runImport, type CheckedRow, type ImportResult, type ImportRow } from "@/lib/agent-import";
 import { generatePin, hashPin } from "@/lib/pin";
+import { isWeakPin } from "@/lib/pin-rules";
 import { rateLimited } from "@/lib/ratelimit";
 import { recordReport } from "@/lib/reports";
 import { clearSession, createSession } from "@/lib/session";
@@ -55,10 +56,14 @@ export async function createAgent(_: ActionState, form: FormData): Promise<Actio
   const phone = normalisePhone(String(form.get("phone") ?? ""));
   const pollingUnitId = await resolveUnitRef(String(form.get("unit") ?? ""));
   if (name.length < 3) return { error: "Enter the agent's full name." };
-  if (pollingUnitId === "invalid") return { error: "Pick a polling unit from the list (e.g. RA01/011)." };
+  if (!pollingUnitId || pollingUnitId === "invalid") return { error: "Choose the ward and polling unit for this agent." };
   if (!phone) return { error: "Enter a valid Nigerian phone number." };
   if (await prisma.agent.findUnique({ where: { phone } })) return { error: "An agent with that phone already exists. Reassign or reset their PIN instead." };
-  const { pin, pinHash: hash } = await pinHash();
+  // The form suggests a random PIN; the admin may type their own instead.
+  const chosen = String(form.get("pin") ?? "").replace(/\D/g, "");
+  if (chosen && isWeakPin(chosen, phone)) return { error: "That PIN is too easy to guess (or not 6 digits). Tap “New PIN” for a secure one." };
+  const pin = chosen || generatePin(phone);
+  const hash = await hashPin(pin);
   await prisma.agent.create({ data: { name: name.slice(0, 120), phone, pinHash: hash, pollingUnitId } });
   refresh();
   return { ok: `${name} added.`, pin, phone };
@@ -88,32 +93,6 @@ export async function updateAgent(_: ActionState, form: FormData): Promise<Actio
   });
   refresh();
   return { ok: "Saved." };
-}
-
-export async function approveRecruit(_: ActionState, form: FormData): Promise<ActionState> {
-  await requireAdmin({ write: true });
-  const recruit = await prisma.recruit.findUnique({ where: { id: String(form.get("recruitId")) } });
-  if (!recruit || recruit.status !== "PENDING") return { error: "Already handled." };
-  const picked = await resolveUnitRef(String(form.get("unit") ?? ""));
-  if (picked === "invalid") return { error: "Pick a unit from the list." };
-  const pollingUnitId = picked ?? recruit.pollingUnitId;
-  if (!pollingUnitId) return { error: "Choose a polling unit for this agent." };
-  const { pin, pinHash: hash } = await pinHash();
-  const existing = await prisma.agent.findUnique({ where: { phone: recruit.phone } });
-  await prisma.$transaction([
-    existing
-      ? prisma.agent.update({ where: { id: existing.id }, data: { pollingUnitId, status: "ACTIVE", pinHash: hash, failedLogins: 0, lockedUntil: null } })
-      : prisma.agent.create({ data: { name: recruit.name, phone: recruit.phone, pinHash: hash, pollingUnitId } }),
-    prisma.recruit.update({ where: { id: recruit.id }, data: { status: "APPROVED", pollingUnitId } }),
-  ]);
-  refresh();
-  return { ok: `${recruit.name} is now an agent.`, pin, phone: recruit.phone };
-}
-
-export async function rejectRecruit(form: FormData) {
-  await requireAdmin({ write: true });
-  await prisma.recruit.updateMany({ where: { id: String(form.get("recruitId")), status: "PENDING" }, data: { status: "REJECTED" } });
-  refresh();
 }
 
 export async function correctUnit(_: ActionState, form: FormData): Promise<ActionState> {

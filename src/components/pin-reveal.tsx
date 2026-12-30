@@ -2,7 +2,17 @@
 
 /** Shows a new PIN once, with a WhatsApp message the admin can send. */
 export function PinReveal({ name, phone, pin, fieldUrl }: { name?: string; phone: string; pin: string; fieldUrl: string }) {
-  const text = `Hello${name ? " " + name : ""}, you are a Shanana 2027 polling unit agent.\n\nOpen ${fieldUrl}\nPhone: ${phone}\nPIN: ${pin}\n\nKeep this PIN private.`;
+  const text = [
+    `Hello${name ? " " + name : ""}, you are a Shanana 2027 polling unit agent.`,
+    "",
+    "To sign in:",
+    `1. Open this link: ${fieldUrl}`,
+    `2. Phone number: ${phone}`,
+    `3. PIN: ${pin}`,
+    "",
+    "Then tap Install so the app stays on your phone.",
+    "Keep your PIN secret. Do not share it with anyone.",
+  ].join("\n");
   const wa = `https://wa.me/234${phone.slice(1)}?text=${encodeURIComponent(text)}`;
   return (
     <div className="rounded-xl border-2 border-gold-500 bg-gold-100 p-4">
