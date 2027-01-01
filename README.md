@@ -4,6 +4,16 @@ Election-day tools for **Ayedun Taiwo "Shanana" (APC)**, House of Representative
 
 The same day holds three elections, and every polling unit in the constituency reports all three: **House of Representatives** (Oshodi–Isolo Federal Constituency I), **Senate** (Lagos West) and **Presidential**. Each has its own live count, final result and result sheet; figures cover the constituency's polling units only.
 
+APC candidates on the day (built in as defaults; admins can edit them under **Setup → Elections**):
+
+| Election | APC candidate |
+|---|---|
+| Presidential | Bola Ahmed Tinubu, running mate Kashim Shettima |
+| Senate, Lagos West | Abimbola Salu-Hundeyin (replacement primary, 10 Dec 2026, after the death of Sen. Idiat Adebule) |
+| House of Representatives | Hon. Taiwo Ayedun “Shanana” (INEC: Aiyedun Taiwo) |
+
+Governorship and State Assembly elections are on a separate day (6 February 2027) and are not part of this app.
+
 One deployment serves two private subdomains:
 
 | Subdomain | Who | What |
