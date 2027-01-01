@@ -43,8 +43,8 @@ async function loadStats() {
 }
 
 const REPORTS = [
-  { icon: Vote, title: "Live count", body: "Votes for Shanana and against. Tap + to add votes, then press Send every 5–10 minutes." },
-  { icon: CheckCircle2, title: "Final count", body: "When counting ends, tick “final count” and send the numbers from the result sheet." },
+  { icon: Vote, title: "Live count", body: "House of Reps, Senate and Presidential, one at a time: votes for APC and against. Tap + to add votes, then press Send every 5–10 minutes." },
+  { icon: CheckCircle2, title: "Final count", body: "When counting ends for an election, tick “final count” and send the numbers from its result sheet." },
   { icon: Camera, title: "I-Report", body: "Take a picture, add a few words, send. Queues, materials, the signed result sheet." },
   { icon: ShieldAlert, title: "Raise a concern", body: "Trouble at your unit? Tap the red button, pick what is happening and send. Help is alerted at once." },
   { icon: Bell, title: "Messages", body: "Instructions from the situation room arrive on your phone instantly, even when the app is closed." },
@@ -54,8 +54,8 @@ const REPORTS = [
 const DAY = [
   { time: "7:30am", title: "Arrive and sign in", body: "Open the app on your phone and sign in with your phone number and PIN." },
   { time: "Voting", title: "Watch and report", body: "Anything unusual? Send an I-Report picture or raise a concern with the red button." },
-  { time: "Counting", title: "Send the count", body: "Send votes for and against every 5–10 minutes. The latest number counts." },
-  { time: "After count", title: "Final count and result sheet", body: "Tick “final count”, send, then take a clear picture of the signed result sheet." },
+  { time: "Counting", title: "Send the count", body: "For each election, send votes for and against every 5–10 minutes. The latest number counts." },
+  { time: "After count", title: "Final counts and result sheets", body: "For each election, tick “final count”, send, then take a clear picture of its signed result sheet." },
 ];
 
 const ACCESS = [
