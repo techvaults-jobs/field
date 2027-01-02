@@ -56,16 +56,6 @@ export default async function Overview({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-6">
-      {multi && (
-        <section aria-label="All elections today" className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-bold tracking-wide text-brand-900 uppercase">Today&apos;s elections</h2>
-            <p className="text-xs text-muted-foreground">Choose an election to see its wards, flags and turnout below.</p>
-          </div>
-          <ElectionCards cards={cards} current={current.id} href={(e) => `${home}?e=${e}`} />
-        </section>
-      )}
-
       {/* Situation-room banner */}
       <section className="relative isolate overflow-hidden rounded-3xl bg-brand-900 text-white shadow-[0_24px_60px_-30px_rgb(0_56_36/0.8)]">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgb(241_196_15/0.22),transparent_50%),radial-gradient(ellipse_at_bottom_left,rgb(57_164_83/0.25),transparent_55%)]" />
@@ -113,6 +103,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </div>
         </div>
       </section>
+
+      {multi && (
+        <section aria-label="All elections today" className="space-y-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-sm font-bold tracking-wide text-brand-900 uppercase">Today&apos;s elections</h2>
+            <p className="text-xs text-muted-foreground">Tap an election to switch the whole dashboard to it.</p>
+          </div>
+          <ElectionCards cards={cards} current={current.id} href={(e) => `${home}?e=${e}`} />
+        </section>
+      )}
 
       {openConcerns.length > 0 && (
         <Link href={`${base}/concerns`} className={`flex flex-wrap items-center gap-3 rounded-2xl px-5 py-3.5 font-semibold ${dangerNow ? "bg-danger text-white" : "bg-danger-soft text-danger"}`}>
